@@ -76,7 +76,8 @@ input,textarea{font-family:inherit;color:var(--fg)}
 @media(max-width:860px){.wheel-area{grid-template-columns:minmax(0,1fr)}}
 .wheel-col{display:flex;flex-direction:column;align-items:center;gap:16px}
 .wheel-box{position:relative;width:min(400px,84vw);aspect-ratio:1/1;max-width:100%}
-.wheel-rot{width:100%;height:100%}
+.wheel-rot{width:100%;height:100%;pointer-events:none}
+.wheel-col .btn{position:relative;z-index:3}
 .wheel-rot svg{width:100%;height:100%;display:block;filter:drop-shadow(0 6px 14px rgba(0,0,0,.2))}
 .wheel-pin{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-top:36px solid #E8742A;z-index:2}
 .wheel-hub{position:absolute;inset:0;margin:auto;width:20%;height:20%;border-radius:50%;background:#fff;border:5px solid #1F3350;display:grid;place-items:center;font-size:1.6rem;z-index:2}
@@ -160,6 +161,19 @@ input,textarea{font-family:inherit;color:var(--fg)}
 .boards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 @media(max-width:820px){.boards{grid-template-columns:minmax(0,1fr)}}
 .gboard{border:2px solid var(--gc);border-radius:16px;padding:14px;background:var(--card)}
+.sit-one{max-width:820px;margin:0 auto}
+.ready-card{text-align:center}
+.ready-btn{width:100%;border:3px solid var(--gc);background:var(--card);color:var(--gc);border-radius:16px;padding:18px;font-family:'Black Han Sans','Gowun Batang',sans-serif;font-size:1.45rem;margin-top:10px;transition:.15s}
+.ready-btn.on{background:var(--gc);color:#fff}
+.ready-count{margin-top:10px;font-weight:700;color:var(--ink)}
+.ready-done{background:var(--gc);color:#fff;border-radius:14px;padding:14px;font-family:'Gowun Batang',serif;font-weight:700;font-size:1.2rem;text-align:center;margin-bottom:10px}
+.gboard.ready{background:var(--soft)}
+.gboard .ready-done{font-size:1rem;padding:10px;margin:6px 0 0;word-break:keep-all}
+.ready-done{word-break:keep-all}
+.gboard .ns{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.gboard .ns span{font-size:.8rem;border-radius:999px;padding:3px 9px;background:var(--soft)}
+.gboard.ready .ns span{background:var(--card)}
+.gboard .ns span.on{background:#D9F0E2;color:#1D5E39}
 .gboard.now{box-shadow:0 0 0 4px rgba(181,147,58,.45)}
 .gboard h4{font-family:'Gowun Batang',serif;color:var(--gc);display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}
 .gboard ul{margin:4px 0 0 18px;font-size:.9rem;line-height:1.7}
@@ -228,15 +242,9 @@ input,textarea{font-family:inherit;color:var(--fg)}
     <div class="timer" id="sTimer"><small>토의 시간</small><span>5:00</span></div></div>
   <div id="sitBanner"></div>
   <div class="order-strip" id="sitOrder"></div>
-  <div class="sit-grid">
+  <div class="sit-one">
     <div class="card"><img class="sit-img" id="sitImg" alt=""><div class="center"><span class="note" id="sitNote" hidden></span></div><div class="prompt" id="sitPrompt"></div></div>
-    <div class="card" id="boardCard">
-      <div class="card-title" id="boardTitle">💬 우리 모둠 토의판</div>
-      <p class="tiny mb" id="boardHint"></p>
-      <div class="board-top"><input class="inp" id="ideaIn" maxlength="60" placeholder=""><button class="btn btn-teal" id="ideaAdd">추가</button></div>
-      <div class="ideas" id="ideas"></div>
-      <div class="decision mt" id="decBox"></div>
-    </div>
+    <div class="card ready-card" id="readyCard"></div>
   </div>
 </div></section>
 
@@ -262,7 +270,7 @@ input,textarea{font-family:inherit;color:var(--fg)}
   <div id="adminBody"></div>
   <div class="card"><div class="card-title">⚙️ 초기화</div>
     <div class="row"><button class="btn btn-ghost btn-sm" data-reset="order">🎡 발표 순서 다시 정하기</button>
-      <button class="btn btn-ghost btn-sm" data-reset="boards">💬 토의판 모두 지우기</button>
+      <button class="btn btn-ghost btn-sm" data-reset="ready">🙋 발표 준비 기록 지우기</button>
       <button class="btn btn-ghost btn-sm" data-reset="members">👥 모둠 선택 초기화</button>
       <button class="btn btn-red btn-sm" data-reset="all">🗑 전체 초기화</button></div></div>
 </div></section>
@@ -364,7 +372,7 @@ function orderHTML(mineG){
 }
 
 /* ═════ 학생 ═════ */
-let ideasCache = {}, decCache = {}, boardRef = null, boardCbs = [], wrapAns = {}, hintOn = false, lastSit = null;
+let wrapAns = {}, hintOn = false, lastSit = null;
 function renderNumGrid(){
   $('#numGrid').innerHTML = Array.from({length:N}, (_, i) => { const n = i + 1; return `<button class="num-btn" data-num="${n}">${PRES[K(n)] ? '<span class="dot"></span>' : ''}${n}<small>번</small></button>`; }).join('');
 }
@@ -393,9 +401,9 @@ function login(n){
 $('#logoutBtn').onclick = async () => {
   if (!(await ask('번호 선택 화면으로 돌아갈까요?'))) return;
   if (db && me != null) R(`presence/${K(me)}`).remove();
-  if (connOff) connOff(); detachBoard(); me = null; myG = null; store.del('ot_num'); setChip(); curScreen = null; route();
+  if (connOff) connOff(); detachReady(); me = null; myG = null; store.del('ot_num'); setChip(); curScreen = null; route();
 };
-$('#groupBtn').onclick = () => { detachBoard(); myG = null; curScreen = null; setChip(); show('group'); renderGroupGrid(); };
+$('#groupBtn').onclick = () => { myG = null; curScreen = null; setChip(); show('group'); renderGroupGrid(); };
 
 function route(){
   if (adminOn) return;
@@ -414,17 +422,15 @@ function renderStudentWheel(){
 }
 
 /* 상황 */
-function sitOf(ph){ return SITS.find(s => s.id === ph); }
-function attachBoard(sid){
-  const key = sid + '/' + myG;
-  if (boardRef === key) return;
-  detachBoard(); boardRef = key; ideasCache = {}; decCache = {};
-  const ir = R(`boards/${sid}/${GK(myG)}/ideas`), dr = R(`boards/${sid}/${GK(myG)}/decision`);
-  const icb = s => { ideasCache = s.val() || {}; renderIdeas(); }, dcb = s => { decCache = s.val() || {}; fillDecision(); };
-  ir.on('value', icb); dr.on('value', dcb);
-  boardCbs = [() => ir.off('value', icb), () => dr.off('value', dcb)];
+let READY = {}, readyRef = null, readyCb = null;
+function sitOf(ph){ return SITS.find(x => x.id === ph); }
+function groupMembers(g, pres){ const all = Object.entries(MEMBERS).filter(([, v]) => v && v.g === g).map(([k]) => k).sort(); const on = all.filter(k => pres[k]); return on.length ? on : all; }
+function readyInfo(g, rdAll, pres){ const ms = groupMembers(g, pres), rd = rdAll[GK(g)] || {}; const n = ms.filter(k => rd[k]).length; return {ms, rd, n, total:ms.length, all: ms.length > 0 && n === ms.length}; }
+function attachReady(sid){
+  if (readyRef === sid || !db) return; detachReady(); readyRef = sid;
+  readyCb = x => { READY = x.val() || {}; renderReady(); }; R(`ready/${sid}`).on('value', readyCb);
 }
-function detachBoard(){ boardCbs.forEach(f => f()); boardCbs = []; boardRef = null; }
+function detachReady(){ if (readyRef && readyCb && db) R(`ready/${readyRef}`).off('value', readyCb); readyRef = null; readyCb = null; READY = {}; }
 function renderSit(){
   const S = sitOf(C.phase), idx = SITS.indexOf(S);
   if (lastSit !== S.id) {
@@ -433,14 +439,23 @@ function renderSit(){
     $('#sitImg').src = `img/opinion/${S.img}.webp`; $('#sitImg').alt = S.title;
     $('#sitNote').hidden = !S.note; $('#sitNote').textContent = S.note;
     $('#sitPrompt').textContent = S.prompt;
-    $('#ideaIn').placeholder = S.ph;
-    $('#boardHint').textContent = S.kind === 'three' ? '가져가고 싶은 물건과 그 까닭을 하나씩 올려요. 친구 생각에 👍를 누르며 대화로 3개를 정해요.' : '떠오르는 방법을 하나씩 올려요. 친구 생각에 👍를 누르며 대화로 가장 좋은 방법을 골라요.';
-    buildDecision(S);
   }
-  $('#boardTitle').innerHTML = `💬 <span style="color:${GCOL[myG]}">${gName(myG)}</span> 토의판`;
-  attachBoard(S.id);
-  renderOrderStrip(); renderBanner(); tick();
+  attachReady(S.id); renderReady(); renderOrderStrip(); renderBanner(); tick();
 }
+function renderReady(){
+  const box = $('#readyCard'); if (!box || curScreen !== 'sit' || !myG) return;
+  const mine = !!((READY[GK(myG)] || {})[K(me)]), info = readyInfo(myG, READY, PRES);
+  box.style.setProperty('--gc', GCOL[myG]);
+  box.innerHTML = (info.all ? '<div class="ready-done pop">✅ 발표할 준비가 되었어요.</div>' : '<p class="tiny">모둠 친구들과 이야기를 나누고, 발표할 준비가 되면 버튼을 눌러요.</p>')
+    + `<button class="ready-btn ${mine ? 'on' : ''}" id="readyBtn">${mine ? '🙋 준비 완료!' : '🙋 발표할 준비가 되었어요'}</button>
+    <div class="ready-count">${gName(myG)} ${info.n} / ${info.total}명 준비${mine && !info.all ? ' · 친구들을 기다려요' : ''}</div>
+    ${mine ? '<p class="tiny mt">잘못 눌렀다면 한 번 더 누르면 취소돼요.</p>' : ''}`;
+}
+$('#readyCard').addEventListener('click', e => {
+  if (!e.target.closest('#readyBtn') || !db || !readyRef || !myG) return;
+  const mine = !!((READY[GK(myG)] || {})[K(me)]);
+  R(`ready/${readyRef}/${GK(myG)}/${K(me)}`).set(mine ? null : true);
+});
 function renderOrderStrip(){
   const p = C.stage === 'present' ? (C.presentIdx || 0) : -1;
   $('#sitOrder').innerHTML = ORDER.length ? '<span class="tiny">발표 순서 :</span> ' + ORDER.map((g, i) => `<span class="ochip ${i === p ? 'now' : ''} ${g === myG ? 'mine' : ''}" style="--gc:${GCOL[g]}">${i + 1}. ${gName(g)}</span>`).join('') : '';
@@ -451,51 +466,9 @@ function renderBanner(){
     const g = ORDER[C.presentIdx || 0];
     b.innerHTML = g === myG ? `<div class="banner me">🎤 우리 모둠 발표 차례예요! 우리가 고른 방법과 까닭을 말해 봐요.</div>`
       : `<div class="banner present">🎤 발표 시간 · 지금은 <b style="color:${GCOL[g] || 'inherit'}">${g ? gName(g) : ''}</b> 발표 중이에요. 잘 듣고, 우리 모둠 생각과 비교해 봐요.</div>`;
-  } else if (C.timer && C.timer.running && timerLeft() <= 0) b.innerHTML = '<div class="banner end">⏰ 토의 시간이 끝났어요! 우리 모둠이 고른 방법과 까닭을 정리하고 발표를 준비해요.</div>';
+  } else if (C.timer && C.timer.running && timerLeft() <= 0) b.innerHTML = '<div class="banner end">⏰ 토의 시간이 끝났어요! 우리 모둠이 고른 방법과 까닭을 정리하고, 준비가 되면 버튼을 눌러요.</div>';
   else b.innerHTML = '';
 }
-function buildDecision(S){
-  $('#decBox').style.setProperty('--gc', GCOL[myG] || 'var(--teal)');
-  $('#decBox').innerHTML = `<h4>✅ ${esc(S.pickLabel)}</h4><p class="tiny">모둠 친구 누구나 쓸 수 있어요. 토의판의 ‘이걸로’를 눌러도 들어가요.</p>
-    ${S.kind === 'three' ? `<div class="three mt">${[0, 1, 2].map(i => `<input class="inp" data-dec="p${i}" maxlength="20" placeholder="물건 ${i + 1}">`).join('')}</div>`
-      : `<textarea class="ta mt" data-dec="p0" maxlength="120" placeholder="우리 모둠이 고른 방법"></textarea>`}
-    <label class="field-label">💡 ${S.kind === 'three' ? '이 물건들을 고른 까닭' : '이 방법을 고른 까닭'}</label>
-    <textarea class="ta" data-dec="why" maxlength="200" placeholder="왜 이 방법이 가장 좋은지 써요. (예: 여러 사람에게 도움이 돼서, 우리가 실제로 할 수 있어서)"></textarea>
-    <div class="save-st" id="decSt"></div>`;
-  fillDecision();
-}
-function fillDecision(){ $$('#decBox [data-dec]').forEach(el => { if (document.activeElement !== el) el.value = decCache[el.dataset.dec] || ''; }); }
-const saveDec = debounce(() => {
-  if (!db || !boardRef) return; const d = {}; $$('#decBox [data-dec]').forEach(el => d[el.dataset.dec] = el.value.slice(0, 200));
-  d.by = me; d.at = TS(); R(`boards/${boardRef.split('/')[0]}/${GK(myG)}/decision`).set(d).then(() => { $('#decSt').textContent = '✅ 모둠에 저장됨'; });
-}, 700);
-$('#decBox').addEventListener('input', e => { if (!e.target.dataset.dec) return; decCache[e.target.dataset.dec] = e.target.value; $('#decSt').textContent = '저장 중…'; saveDec(); });
-function renderIdeas(){
-  const list = Object.entries(ideasCache).map(([id, v]) => ({id, ...v, likes: Object.keys(v.likes || {}).length, mine: !!(v.likes || {})[K(me)]})).sort((a, b) => b.likes - a.likes || a.at - b.at);
-  $('#ideas').innerHTML = list.length ? list.map(x => `<div class="idea"><span class="t">${esc(x.text)}</span><span class="by">${x.by}번</span>
-    <button class="like ${x.mine ? 'on' : ''}" data-like="${x.id}">👍 ${x.likes}</button><button class="pick" data-pickid="${x.id}">이걸로</button>
-    ${x.by === me ? `<button class="mini" data-del="${x.id}" aria-label="지우기">✕</button>` : ''}</div>`).join('')
-    : '<p class="tiny center" style="padding:12px">아직 올라온 생각이 없어요. 첫 번째로 의견을 올려 봐요!</p>';
-}
-function addIdea(){
-  const v = $('#ideaIn').value.trim(); if (!v || !db || !boardRef) return;
-  R(`boards/${boardRef.split('/')[0]}/${GK(myG)}/ideas`).push({text:v.slice(0, 60), by:me, at:TS()});
-  $('#ideaIn').value = ''; $('#ideaIn').focus();
-}
-$('#ideaAdd').onclick = addIdea;
-$('#ideaIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addIdea(); } });
-$('#ideas').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b || !db) return; const base = `boards/${boardRef.split('/')[0]}/${GK(myG)}`;
-  if (b.dataset.like) { const id = b.dataset.like, on = !!((ideasCache[id] || {}).likes || {})[K(me)]; R(`${base}/ideas/${id}/likes/${K(me)}`).set(on ? null : true); }
-  if (b.dataset.del) R(`${base}/ideas/${b.dataset.del}`).remove();
-  if (b.dataset.pickid) {
-    const t = (ideasCache[b.dataset.pickid] || {}).text || ''; const S = sitOf(C.phase);
-    let slot = 'p0';
-    if (S.kind === 'three') { const item = t.split(/[–\-:,(]/)[0].trim().slice(0, 20); slot = ['p0', 'p1', 'p2'].find(k => !(decCache[k] || '').trim()) || 'p2'; decCache[slot] = item; }
-    else decCache[slot] = t;
-    fillDecision(); saveDec(); toast('✅ 우리 모둠이 고른 칸에 넣었어요');
-  }
-});
 function tick(){
   const left = timerLeft(), t = $('#sTimer');
   if (t) { t.querySelector('span').textContent = left <= 0 ? '0:00' : fmt(left); t.className = 'timer' + (left <= 0 ? ' over' : left <= 60000 ? ' warn' : '');
@@ -561,24 +534,24 @@ function renderAdmin(){
         <div class="row mt" style="justify-content:center"><button class="btn btn-teal" id="tStart">▶ 시작</button><button class="btn btn-ghost" id="tPause">⏸ 멈춤</button><button class="btn btn-ghost" id="tReset">↺ 5분으로</button><button class="btn btn-ghost" id="tPlus">+1분</button></div>
         <div class="row mt" style="justify-content:center"><button class="btn btn-ghost" id="stTalk">💬 토의 중</button><button class="btn btn-ghost" id="stPres">🎤 발표하기</button></div>
         <div id="presArea" class="mt"></div>
+        <div class="card-title mt">🙋 모둠별 발표 준비</div><div class="boards" id="aBoards"></div>
         <div class="next-row"><button class="btn btn-navy btn-lg" id="nextSit">${idx < 3 ? `다음 상황(${idx + 2}) →` : '정리 활동으로 →'}</button></div></div></div></div>
-      <div class="card"><div class="card-title">💬 모둠별 토의판 (실시간)</div><div class="boards" id="aBoards"></div></div>`;
+`;
       $('#tStart').onclick = () => timerSet('start'); $('#tPause').onclick = () => timerSet('pause'); $('#tReset').onclick = () => timerSet('reset'); $('#tPlus').onclick = () => timerSet('plus');
       $('#stTalk').onclick = () => R('control').update({stage:'talk'}); $('#stPres').onclick = () => R('control').update({stage:'present', presentIdx:0, 'timer/running':false, 'timer/left':timerLeft()});
       $('#nextSit').onclick = () => setPhase(idx < 3 ? SITS[idx + 1].id : 'wrap'); }
     const pres = C.stage === 'present', pi = C.presentIdx || 0;
     $('#stTalk').className = 'btn ' + (pres ? 'btn-ghost' : 'btn-teal'); $('#stPres').className = 'btn ' + (pres ? 'btn-gold' : 'btn-ghost');
     $('#tStart').disabled = !!(C.timer && C.timer.running);
-    const B = (AD.boards || {})[S.id] || {};
-    $('#aBoards').innerHTML = [1, 2, 3, 4].map(g => { const b = B[GK(g)] || {}; const ideas = Object.values(b.ideas || {}).map(v => ({...v, l:Object.keys(v.likes || {}).length})).sort((a, c) => c.l - a.l); const d = b.decision || {};
-      const ord = ORDER.indexOf(g);
-      return `<div class="gboard ${pres && ORDER[pi] === g ? 'now' : ''}" style="--gc:${GCOL[g]}"><h4><span>${gName(g)}</span><span class="tiny">${ord >= 0 ? `발표 ${ord + 1}번째 · ` : ''}생각 ${ideas.length}개</span></h4>
-        <ul>${ideas.slice(0, 6).map(v => `<li>${esc(v.text)} <span class="tiny">(${v.by}번${v.l ? ` · 👍${v.l}` : ''})</span></li>`).join('') || '<li class="tiny">아직 없음</li>'}</ul>
-        <div class="dec-box"><b>✅ 고른 것:</b> ${esc(decText(S, d)) || '<span class="tiny">아직 정하지 않음</span>'}<br><b>💡 까닭:</b> ${esc(d.why || '') || '<span class="tiny">—</span>'}</div></div>`; }).join('');
+    const RD = (AD.ready || {})[S.id] || {}, APRES = AD.presence || {};
+    $('#aBoards').innerHTML = [1, 2, 3, 4].map(g => { const info = readyInfo(g, RD, APRES), ord = ORDER.indexOf(g);
+      return `<div class="gboard ${info.all ? 'ready' : ''} ${pres && ORDER[pi] === g ? 'now' : ''}" style="--gc:${GCOL[g]}"><h4><span>${gName(g)}</span><span class="tiny">${ord >= 0 ? `발표 ${ord + 1}번째 · ` : ''}${info.n} / ${info.total}명</span></h4>
+        ${info.all ? '<div class="ready-done">✅ 발표할 준비가 되었어요.</div>' : `<div class="tiny">${info.total ? '토의 중…' : '들어온 학생이 없어요'}</div>`}
+        <div class="ns">${info.ms.map(k => `<span class="${info.rd[k] ? 'on' : ''}">${parseInt(k.slice(1), 10)}번${info.rd[k] ? ' 🙋' : ''}</span>`).join('')}</div></div>`; }).join('');
     if (pres && ORDER.length) {
-      const g = ORDER[pi], d = ((B[GK(g)] || {}).decision) || {};
-      $('#presArea').innerHTML = `<div class="present-card" style="--gc:${GCOL[g]}"><div class="tiny">발표 ${pi + 1} / ${ORDER.length}</div><div class="who">🎤 ${gName(g)}</div>
-        <div class="what">${esc(decText(S, d)) || '아직 고른 방법이 없어요'}</div>${d.why ? `<div class="why">💡 ${esc(d.why)}</div>` : ''}
+      const g = ORDER[pi];
+      $('#presArea').innerHTML = `<div class="present-card" style="--gc:${GCOL[g]}"><div class="tiny">발표 ${pi + 1} / ${ORDER.length}</div><div class="who">🎤 ${gName(g)} 발표</div>
+        <div class="why">우리 모둠이 고른 방법과 그 까닭을 말해 주세요.</div>
         <div class="row mt" style="justify-content:center"><button class="btn btn-ghost btn-sm" id="pPrev" ${pi === 0 ? 'disabled' : ''}>← 이전 모둠</button><button class="btn btn-gold btn-sm" id="pNext" ${pi >= ORDER.length - 1 ? 'disabled' : ''}>다음 모둠 →</button></div></div>`;
       $('#pPrev').onclick = () => R('control/presentIdx').set(pi - 1); $('#pNext').onclick = () => R('control/presentIdx').set(pi + 1);
     } else $('#presArea').innerHTML = pres ? '<p class="tiny center">발표 순서가 아직 없어요. ‘발표 순서’ 단계에서 돌림판을 돌려 주세요.</p>' : '';
@@ -600,7 +573,6 @@ function renderAdmin(){
     if (adminView !== 'wait') { adminView = 'wait'; body.innerHTML = `<div class="card center"><p style="line-height:1.8">학생들이 번호와 모둠을 고르고 들어오면 위에 표시돼요.<br>모두 들어오면 <b>🎡 발표 순서</b>를 눌러 시작하세요.</p></div>`; }
   }
 }
-function decText(S, d){ return S.kind === 'three' ? ['p0', 'p1', 'p2'].map(k => (d[k] || '').trim()).filter(Boolean).join(', ') : (d.p0 || '').trim(); }
 async function setPhase(p){
   if (!db) return;
   const upd = {phase:p};
@@ -634,12 +606,12 @@ async function spin(){
 }
 $('#scr-admin').addEventListener('click', async e => {
   const b = e.target.closest('[data-reset]'); if (!b || !db) return; const k = b.dataset.reset;
-  const msg = {order:'발표 순서를 지우고 다시 정할까요?', boards:'모든 모둠의 토의판을 지울까요?', members:'학생들의 모둠 선택을 지울까요?', all:'모든 기록을 지우고 처음부터 할까요?'}[k];
+  const msg = {order:'발표 순서를 지우고 다시 정할까요?', ready:'모든 상황의 발표 준비 기록을 지울까요?', members:'학생들의 모둠 선택을 지울까요?', all:'모든 기록을 지우고 처음부터 할까요?'}[k];
   if (!(await ask(msg, {ok:'지우기', danger:true}))) return;
   if (k === 'order') { await R('order').remove(); await R('wheel').remove(); wheelSeen.aWheel = null; wheelSeen.sWheel = null; adminView = null; }
-  if (k === 'boards') await R('boards').remove();
+  if (k === 'ready') await R('ready').remove();
   if (k === 'members') await R('members').remove();
-  if (k === 'all') { await Promise.all(['order','wheel','boards','members','wrap','control'].map(p => R(p).remove())); adminView = null; }
+  if (k === 'all') { await Promise.all(['order','wheel','boards','ready','members','wrap','control'].map(p => R(p).remove())); adminView = null; }
   toast('🧹 지웠어요');
 });
 
@@ -650,10 +622,11 @@ $('#scr-admin').addEventListener('click', async e => {
   db.ref('.info/serverTimeOffset').on('value', s => { serverOffset = s.val() || 0; });
   let connT = setTimeout(() => $('#netWarn').hidden = false, 8000);
   db.ref('.info/connected').on('value', s => { clearTimeout(connT); if (s.val()) $('#netWarn').hidden = true; else connT = setTimeout(() => $('#netWarn').hidden = false, 8000); });
-  R('presence').on('value', s => { PRES = s.val() || {}; if (curScreen === 'login') renderNumGrid(); });
+  R('presence').on('value', s => { PRES = s.val() || {}; if (curScreen === 'login') renderNumGrid(); if (curScreen === 'sit') renderReady(); });
   R('members').on('value', s => {
     MEMBERS = s.val() || {};
-    if (me != null) { const v = MEMBERS[K(me)]; const g = v && v.g ? v.g : null; if (g !== myG && curScreen !== 'group') { myG = g; detachBoard(); lastSit = null; setChip(); route(); } }
+    if (me != null) { const v = MEMBERS[K(me)]; const g = v && v.g ? v.g : null; if (g !== myG && curScreen !== 'group') { myG = g; lastSit = null; setChip(); route(); } }
+    if (curScreen === 'sit') renderReady();
     if (curScreen === 'group') renderGroupGrid();
   });
   R('control').on('value', s => { const prev = C.phase; C = s.val() || {}; if (prev !== C.phase) { lastSit = null; } route(); if (curScreen === 'sit') { renderOrderStrip(); renderBanner(); } renderAdmin(); });
