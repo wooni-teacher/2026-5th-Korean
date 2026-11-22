@@ -66,7 +66,16 @@ h1,h2,h3,.title-font{font-family:'Gowun Batang',serif;}
 .tag.drama{background:#f8d7da;color:#721c24;}
 .tag.quiz{background:#e2d9f3;color:#4a1e8c;}
 .tag.game{background:#fce4d6;color:#8B3A0F;}
+.tag.media{background:#E3EFEA;color:#1F5A4E;}
 .card-arrow{color:var(--teal);font-size:.9rem;font-weight:700;}
+
+/* ── UNIT BLOCKS ── */
+.unit-block{margin:0 0 26px;}
+.unit-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;background:#fff;border:1.5px solid var(--border);border-left:5px solid var(--teal);border-radius:12px;}
+.unit-head h3{font-size:1rem;color:var(--navy);}
+.unit-head .sub{font-size:.76rem;color:var(--muted);}
+.unit-head .cnt{margin-left:auto;font-size:.76rem;color:var(--muted);}
+.unit-row .filter-btn small{opacity:.7;margin-right:4px;}
 
 /* ── SEARCH ── */
 .search-wrap{position:relative;margin-bottom:12px;}
@@ -108,12 +117,15 @@ h1,h2,h3,.title-font{font-family:'Gowun Batang',serif;}
     <input type="text" class="search-input" id="searchInput" placeholder="앱 이름이나 주제로 검색…" oninput="applyFilters()"/>
   </div>
 
-  <div class="filter-label">📖 학기·단원</div>
+  <div class="filter-label">📖 학기</div>
   <div class="filter-row" id="danwonFilters">
     <button class="filter-btn active" data-danwon="all" onclick="setFilter('danwon','all',this)">전체</button>
     <button class="filter-btn" data-danwon="5-1" onclick="setFilter('danwon','5-1',this)">5학년 1학기</button>
     <button class="filter-btn" data-danwon="5-2" onclick="setFilter('danwon','5-2',this)">5학년 2학기</button>
   </div>
+
+  <div class="filter-label" style="margin-top:10px;">📑 단원</div>
+  <div class="filter-row unit-row" id="unitFilters"></div>
 
   <div class="filter-label" style="margin-top:10px;">🏷️ 활동 유형</div>
   <div class="filter-row" id="typeFilters">
@@ -150,6 +162,7 @@ const APPS = [
   // ──────────────────── 5학년 1학기 ────────────────────
   {
     id: 'poem_gallery',
+    unit: '1-1', ord: 2,
     url: 'poem_gallery.html',
     icon: '🖼️',
     danwon: '5-1',
@@ -162,6 +175,7 @@ const APPS = [
   },
   {
     id: 'gukeo_4_6cha',
+    unit: '1-1', ord: 4,
     url: 'gukeo_4_6cha.html',
     icon: '✍️',
     danwon: '5-1',
@@ -174,6 +188,7 @@ const APPS = [
   },
   {
     id: 'yugwansun_hotseating',
+    unit: '1-history', ord: 1,
     url: 'yugwansun_hotseating.html',
     icon: '🔥',
     danwon: '5-1',
@@ -186,6 +201,7 @@ const APPS = [
   },
   {
     id: 'udangtang_openbook',
+    unit: '1-grammar', ord: 1,
     url: 'udangtang_openbook.html',
     icon: '📖',
     danwon: '5-1',
@@ -198,6 +214,7 @@ const APPS = [
   },
   {
     id: 'udangtang_v2',
+    unit: '1-grammar', ord: 2,
     url: 'udangtang_v2.html',
     icon: '📝',
     danwon: '5-1',
@@ -211,6 +228,7 @@ const APPS = [
   // ──────────────────── 5학년 2학기 ────────────────────
   {
     id: 'maechae_writing',
+    unit: '2-mwrite', ord: 1,
     url: 'maechae_writing.html',
     icon: '🌏',
     danwon: '5-2',
@@ -223,6 +241,7 @@ const APPS = [
   },
   {
     id: 'ox_activity',
+    unit: '2-3', ord: 1,
     url: 'ox_activity.html',
     icon: '⭕',
     danwon: '5-2',
@@ -235,6 +254,7 @@ const APPS = [
   },
   {
     id: 'pyojunoe_guide',
+    unit: '2-3', ord: 2,
     url: 'pyojunoe_guide.html',
     icon: '📚',
     danwon: '5-2',
@@ -247,6 +267,7 @@ const APPS = [
   },
   {
     id: 'dialect_explore',
+    unit: '2-3', ord: 3,
     url: 'dialect_explore.html',
     icon: '🔍',
     danwon: '5-2',
@@ -259,6 +280,7 @@ const APPS = [
   },
   {
     id: 'media_jewel',
+    unit: '2-media', ord: 1,
     url: 'media_jewel.html',
     icon: '📰',
     danwon: '5-2',
@@ -271,6 +293,7 @@ const APPS = [
   },
   {
     id: 'info_detective',
+    unit: '2-media', ord: 5,
     url: 'info_detective.html',
     icon: '🔎',
     danwon: '5-2',
@@ -283,18 +306,20 @@ const APPS = [
   },
   {
     id: 'opinion_talk',
+    unit: '2-4', ord: 1,
     url: 'opinion_talk.html',
     icon: '🗣️',
     danwon: '5-2',
     danwonLabel: '5-2 국어 4단원 의견을 조정해요',
     chasi: '1차시 모둠 토의',
     title: '의견을 조정해요 : 4가지 상황 모둠 토의',
-    desc: '돌림판으로 발표 순서를 정하고, 휴지·신발·무인도·1억 원 상황을 5분씩 모둠 토의판에서 의견을 모아 고른 뒤 발표해요. 마지막엔 결정 기준(도움·실천·해결)을 정리해요.',
+    desc: '돌림판으로 발표 순서를 정하고, 휴지·신발·무인도·1억 원 상황마다 5분씩 모둠 토의한 뒤 모둠원 모두 ‘발표할 준비가 되었어요’를 누르면 발표해요. 마지막엔 결정 기준(도움·실천·해결)을 정리해요.',
     tags: ['firebase'],
     keywords: ['의견','조정','토의','모둠','발표','돌림판','타이머','결정 기준','4단원','1차시']
   },
   {
     id: 'dialect_reading',
+    unit: '2-3', ord: 8,
     url: 'dialect_reading.html',
     icon: '🎭',
     danwon: '5-2',
@@ -307,6 +332,7 @@ const APPS = [
   },
   {
     id: 'dialect_quiz',
+    unit: '2-3', ord: 5,
     url: 'dialect_quiz.html',
     icon: '🗣️',
     danwon: '5-2',
@@ -319,6 +345,7 @@ const APPS = [
   },
   {
     id: 'dialect_board',
+    unit: '2-3', ord: 4,
     url: 'dialect_board.html',
     icon: '🗺️',
     danwon: '5-2',
@@ -331,15 +358,42 @@ const APPS = [
   }
 ];
 
+// ── 단원 (학기 안에서 이 순서대로 보여요) ──
+const UNITS = {
+  '5-1': [
+    {k:'1-1',       name:'1단원',            sub:'시 감상 · 시 쓰기'},
+    {k:'1-grammar', name:'문장 성분의 호응', sub:'수행평가'},
+    {k:'1-history', name:'역사 연계 활동',   sub:'드라마 활동'}
+  ],
+  '5-2': [
+    {k:'2-3',       name:'3단원 표준어와 방언',   sub:'국어(가)'},
+    {k:'2-4',       name:'4단원 의견을 조정해요', sub:''},
+    {k:'2-media',   name:'매체 단원',             sub:'국어(나)'},
+    {k:'2-mwrite',  name:'매체를 활용한 글쓰기',  sub:''}
+  ]
+};
+const SEM_LABEL = {'5-1':'1학기','5-2':'2학기'};
+
 // ── Filter State ──
-let filters = { danwon: 'all', type: 'all' };
+let filters = { danwon: 'all', unit: 'all', type: 'all' };
 
 function setFilter(key, val, el){
   filters[key] = val;
-  const group = key==='danwon' ? 'danwonFilters' : 'typeFilters';
+  const group = {danwon:'danwonFilters', unit:'unitFilters', type:'typeFilters'}[key];
   document.querySelectorAll(`#${group} .filter-btn`).forEach(b=>b.classList.remove('active'));
   el.classList.add('active');
+  if(key==='danwon'){ filters.unit = 'all'; renderUnitFilters(); }
   applyFilters();
+}
+
+function renderUnitFilters(){
+  const sems = filters.danwon==='all' ? ['5-1','5-2'] : [filters.danwon];
+  let h = `<button class="filter-btn ${filters.unit==='all'?'active':''}" onclick="setFilter('unit','all',this)">전체</button>`;
+  sems.forEach(sem=>(UNITS[sem]||[]).forEach(u=>{
+    if(!APPS.some(a=>a.unit===u.k)) return;
+    h += `<button class="filter-btn ${filters.unit===u.k?'active':''}" onclick="setFilter('unit','${u.k}',this)">${filters.danwon==='all'?`<small>${SEM_LABEL[sem]}</small>`:''}${u.name}</button>`;
+  }));
+  document.getElementById('unitFilters').innerHTML = h;
 }
 
 function applyFilters(){
@@ -350,7 +404,7 @@ function applyFilters(){
   APPS.forEach(app=>{
     const el = document.getElementById(`card-${app.id}`);
     if(!el) return;
-    const matchDanwon = danwon==='all' || app.danwon===danwon;
+    const matchDanwon = (danwon==='all' || app.danwon===danwon) && (filters.unit==='all' || app.unit===filters.unit);
     const matchType = type==='all' || app.tags.includes(type);
     const matchQ = !q ||
       app.title.toLowerCase().includes(q) ||
@@ -361,8 +415,8 @@ function applyFilters(){
     if(show) visible++;
   });
 
-  // Toggle danwon groups visibility
-  document.querySelectorAll('.danwon-group').forEach(g=>{
+  // Toggle unit blocks / semester groups visibility
+  document.querySelectorAll('.unit-block, .danwon-group').forEach(g=>{
     const anyVisible = [...g.querySelectorAll('.app-card')].some(c=>!c.classList.contains('hidden'));
     g.style.display = anyVisible ? '' : 'none';
   });
@@ -397,13 +451,23 @@ function render(){
         <div class="line"></div>
         <span style="font-size:.78rem;color:var(--muted)">${groups[dw].length}개</span>
       </div>
-      <div class="card-grid" id="grid-${dw}"></div>`;
+`;
     container.appendChild(section);
 
-    const grid = section.querySelector(`#grid-${dw}`);
-    groups[dw].forEach(app=>{
+    const units = (UNITS[dw]||[]).slice();
+    const extra = groups[dw].filter(a=>!units.some(u=>u.k===a.unit));
+    if(extra.length) units.push({k:'__etc', name:'기타 자료', sub:''});
+    units.forEach(u=>{
+      const list = u.k==='__etc' ? extra : groups[dw].filter(a=>a.unit===u.k).sort((a,b)=>(a.ord||0)-(b.ord||0));
+      if(!list.length) return;
+      const block = document.createElement('div');
+      block.className = 'unit-block';
+      block.innerHTML = `<div class="unit-head"><h3>📑 ${u.name}</h3>${u.sub?`<span class="sub">${u.sub}</span>`:''}<span class="cnt">${list.length}개</span></div><div class="card-grid"></div>`;
+      section.appendChild(block);
+      const grid = block.querySelector('.card-grid');
+    list.forEach(app=>{
       const tagHtml = app.tags.map(t=>{
-        const labels = {firebase:'🔴 실시간',static:'📄 정적',writing:'✍️ 글쓰기',drama:'🎭 역할극',quiz:'❓ 퀴즈'};
+        const labels = {firebase:'🔴 실시간',static:'📄 정적',writing:'✍️ 글쓰기',drama:'🎭 역할극',quiz:'❓ 퀴즈',game:'🎲 게임',media:'📰 매체'};
         return `<span class="tag ${t}">${labels[t]||t}</span>`;
       }).join('');
 
@@ -425,6 +489,7 @@ function render(){
         </div>`;
       grid.appendChild(card);
     });
+    });
   });
 
   // Stats
@@ -432,7 +497,9 @@ function render(){
     <div class="stat"><span class="val">${APPS.length}</span><span class="lbl">전체 앱</span></div>
     <div class="stat"><span class="val">${APPS.filter(a=>a.danwon==='5-1').length}</span><span class="lbl">1학기</span></div>
     <div class="stat"><span class="val">${APPS.filter(a=>a.danwon==='5-2').length}</span><span class="lbl">2학기</span></div>
+    <div class="stat"><span class="val">${new Set(APPS.map(a=>a.unit)).size}</span><span class="lbl">단원</span></div>
     <div class="stat"><span class="val">${APPS.filter(a=>a.tags.includes('firebase')).length}</span><span class="lbl">실시간 앱</span></div>`;
+  renderUnitFilters();
 }
 
 render();
