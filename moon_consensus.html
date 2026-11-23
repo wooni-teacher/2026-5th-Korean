@@ -255,7 +255,8 @@ const firebaseConfig = {
   messagingSenderId: "489949688381",
   appId: "1:489949688381:web:680ce2806ba0f2e810b054"
 };
-const ROOT = 'classroom/moon_consensus', ADMIN_PW = '126758', N = 15, TALK = 10 * 60 * 1000;
+const ROOT = 'classroom/moon_consensus', ADMIN_PW = '126758', N = 15, TALK = 10 * 60 * 1000, SOLO = 5 * 60 * 1000;
+const DUR = () => C.phase === 'ind' ? SOLO : TALK;
 const GCOL = ['', '#E74C3C', '#2D7A6B', '#7C3AED', '#B5933A'];
 
 /* 활동지 순서 그대로 · ans = NASA 정답 순위 */
@@ -388,7 +389,7 @@ function route(){
 function renderStu(){
   const ph = C.phase || 'wait', b = $('#stuBody');
   const key = ph + '|' + (C.story || 0) + '|' + (C.count && C.count.at) + '|' + (C.revealed || 0);
-  if (ph === 'ind') { b.innerHTML = indHTML(); return; }
+  if (ph === 'ind') { b.innerHTML = indHTML(); tick(); return; }
   if (ph === 'grp') { const y = window.scrollY; b.innerHTML = grpHTML(myG, false); window.scrollTo(0, y); tick(); return; }
   if (ph === 'result') { b.innerHTML = resultStuHTML(); return; }
   if (ph === 'wrap') { if (stuKey !== key) b.innerHTML = wrapHTML(); stuKey = key; return; }
@@ -429,7 +430,7 @@ function drawStory(box){
 /* 활동 1 개인결정 */
 function indHTML(){
   const r = arr(IND[K(me)]);
-  return `<div class="act-head"><span class="act-no" style="background:#E8742A">활동 1</span><span class="act-title">만장일치 토의 준비하기 · 개인결정</span></div>
+  return `<div class="act-head"><span class="act-no" style="background:#E8742A">활동 1</span><span class="act-title">만장일치 토의 준비하기 · 개인결정</span><span style="margin-left:auto" class="timer" id="sTimer"><small>개인결정 시간</small><span>5:00</span></span></div>
     <div class="guide">먼저 각자 물품 목록을 보며 <b>중요도에 따라</b> 우선순위를 정해 <b>1위부터 15위까지</b> ‘개인결정’을 해요.<br>🌕 여기는 <b>달</b>이에요! 공기도, 물도 없는 곳이라는 걸 꼭 생각해요.</div>
     <div class="card">${rankHTML(r, {lock: C.phase !== 'ind', tag:'i'})}
     ${r.length === M ? '<div class="fb center mt" style="font-weight:700;color:var(--ok)">✅ 개인결정을 다 했어요! 순서를 더 고쳐도 되고, 선생님 안내를 기다려요.</div>' : ''}</div>`;
@@ -521,7 +522,7 @@ function wrapHTML(){
 let feelDeb; $('#stuBody').addEventListener('input', e => { if (e.target.id !== 'feelT') return; clearTimeout(feelDeb); const v = e.target.value; feelDeb = setTimeout(() => R(`feel/${K(me)}/t`).set(v.slice(0, 80) || null), 600); });
 
 /* 타이머 */
-function timerLeft(){ const t = C.timer || {}; if (t.running) return t.endAt - now(); return t.left != null ? t.left : TALK; }
+function timerLeft(){ const t = C.timer || {}; if (t.running) return t.endAt - now(); return t.left != null ? t.left : DUR(); }
 function fmt(ms){ const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 function tick(){ const l = timerLeft(); $$('#sTimer,#aTimer').forEach(t => { t.querySelector('span').textContent = fmt(l); t.className = 'timer' + (l <= 0 ? ' over' : l <= 60000 ? ' warn' : ''); }); }
 setInterval(tick, 250);
@@ -538,6 +539,7 @@ $('#adminExit').onclick = () => { adminOn = false; stuKey = null; route(); };
 async function setPhase(p){
   if (!db) return; const upd = {phase:p};
   if (p === 'grp' && C.phase !== 'grp') upd.timer = {running:false, left:TALK};
+  if (p === 'ind' && C.phase !== 'ind') upd.timer = {running:false, left:SOLO};
   if (p === 'story' && C.phase !== 'story') { upd.story = 0; upd.count = null; }
   await R('control').update(upd);
 }
@@ -559,14 +561,20 @@ function renderAdmin(){
         <button class="btn btn-teal" data-st="1" ${i >= STORY.length - 1 ? 'disabled' : ''}>다음 →</button></div><div class="next-row">${nextBtn}</div></div>`;
       drawStory($('#storyBox')); }
   } else if (adminView !== key || ['ind','grp','result','wrap'].includes(ph)) {
+    if (adminView !== key) body.dataset.ph = '';
     adminView = key;
     if (ph === 'goal') body.innerHTML = goalHTML() + `<div class="next-row">${nextBtn}</div>`;
-    else if (ph === 'ind') body.innerHTML = `<div class="card"><div class="card-title">🙋 활동 1 · 개인결정 진행 상황</div>${indAdminHTML()}<div class="next-row">${nextBtn}</div></div>`;
+    else if (ph === 'ind') {
+      if (body.dataset.ph !== 'ind') body.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><div class="card-title" style="margin:0">🙋 활동 1 · 개인결정 진행 상황</div><span class="timer" id="aTimer"><small>개인결정 시간</small><span>5:00</span></span></div>${timerBtns()}<div id="indTbl" class="mt"></div><div class="next-row">${nextBtn}</div></div>`;
+      body.dataset.ph = 'ind';
+      $('#indTbl').innerHTML = indAdminHTML(); tick();
+    }
     else if (ph === 'grp') {
-      if (!$('#aTimer')) body.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><div class="card-title" style="margin:0">👥 활동 2 · 모둠결정 (만장일치 토의)</div><span class="timer" id="aTimer"><small>토의 시간</small><span>10:00</span></span></div>
-        <div class="row mt"><button class="btn btn-teal btn-sm" data-tm="start">▶ 시작</button><button class="btn btn-ghost btn-sm" data-tm="pause">⏸ 멈춤</button><button class="btn btn-ghost btn-sm" data-tm="reset">↺ 10분으로</button><button class="btn btn-ghost btn-sm" data-tm="plus">+1분</button><button class="btn btn-ghost btn-sm" data-tm="minus">−1분</button></div>
+      if (body.dataset.ph !== 'grp') body.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><div class="card-title" style="margin:0">👥 활동 2 · 모둠결정 (만장일치 토의)</div><span class="timer" id="aTimer"><small>토의 시간</small><span>10:00</span></span></div>
+        ${timerBtns()}
         <div class="crit mt"><div>1) <b>‘달’이라는 특수한 상황</b>을 반영하여 <b>논리적으로 의견을 제시</b>했는가?</div><div>2) 질문과 설득을 통해 <b>모둠원 모두가 동의한 결과</b>인가?</div></div>
         <div class="gboards" id="gBoards"></div><div class="next-row">${nextBtn}</div></div>`;
+      body.dataset.ph = 'grp';
       $('#gBoards').innerHTML = [1, 2, 3, 4].map(g => { const st = grpState(g), w = st.d.why || {};
         return `<div class="gb" style="--gc:${GCOL[g]}"><h4><span>${gName(g)}</span><span class="tiny">${st.rank.length}/${M}</span></h4>${grpHTML(g, true)}
           <ol>${st.rank.map(it => `<li>${ITEMS[it].e} ${esc(ITEMS[it].n)}${w[it] != null ? ` <span class="tiny">💡${esc(REASONS[w[it]])}</span>` : ''}</li>`).join('') || '<li class="tiny">아직 없음</li>'}</ol></div>`; }).join('');
@@ -576,6 +584,7 @@ function renderAdmin(){
     else body.innerHTML = `<div class="card center"><p style="line-height:1.8">학생들이 번호와 모둠을 고르고 들어오면 위에 표시돼요.<br>준비되면 <b>🎯 공부할 내용</b>부터 차례로 진행하세요.</p><div class="next-row" style="justify-content:center">${nextBtn}</div></div>`;
   }
 }
+function timerBtns(){ return `<div class="row mt"><button class="btn btn-teal btn-sm" data-tm="start">▶ 시작</button><button class="btn btn-ghost btn-sm" data-tm="pause">⏸ 멈춤</button><button class="btn btn-ghost btn-sm" data-tm="reset">↺ ${DUR() / 60000}분으로</button><button class="btn btn-ghost btn-sm" data-tm="plus">+1분</button><button class="btn btn-ghost btn-sm" data-tm="minus">−1분</button></div>`; }
 function indAdminHTML(){
   let rows = '';
   for (let n = 1; n <= N; n++) { const k = K(n), r = arr(IND[k]), m = MEMBERS[k]; if (!r.length && !m) continue;
@@ -612,8 +621,8 @@ $('#adminBody').addEventListener('click', async e => {
   if (d.st) { R('control').update({story: Math.max(0, Math.min(STORY.length - 1, (C.story || 0) + +d.st)), count: null}); return; }
   if (t.id === 'countBtn') { R('control/count').set({at: now() + 600}); return; }
   if (d.rv) { const rv = C.revealed || 0; R('control/revealed').set(d.rv === 'all' ? M : Math.max(0, Math.min(M, rv + +d.rv))); return; }
-  if (d.tm) { const tm = C.timer || {left:TALK}, left = timerLeft();
-    const v = {start:{running:true, endAt:now() + Math.max(left, 1000)}, pause:{running:false, left:Math.max(0, left)}, reset:{running:false, left:TALK},
+  if (d.tm) { const tm = C.timer || {left:DUR()}, left = timerLeft();
+    const v = {start:{running:true, endAt:now() + Math.max(left, 1000)}, pause:{running:false, left:Math.max(0, left)}, reset:{running:false, left:DUR()},
       plus: tm.running ? {running:true, endAt:Math.max(tm.endAt, now()) + 60000} : {running:false, left:Math.max(0, left) + 60000},
       minus: tm.running ? {running:true, endAt:tm.endAt - 60000} : {running:false, left:Math.max(0, left - 60000)}}[d.tm];
     R('control/timer').set(v); }
