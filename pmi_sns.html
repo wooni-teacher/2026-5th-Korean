@@ -82,7 +82,7 @@ input,textarea{font-family:inherit;color:var(--fg)}
 .steps span{border-radius:999px;padding:5px 12px;font-size:.82rem;background:var(--soft);color:var(--muted);font-weight:700}
 .steps span.on{background:#8E4B9E;color:#fff}
 
-/* ── 디지털 4절지 ── */
+/* ── 모둠 PMI 판 ── */
 .paper{background:var(--paper);border:2px solid var(--border);border-radius:18px;padding:14px;position:relative;box-shadow:inset 0 0 0 6px rgba(142,75,158,.06)}
 .paper-top{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
 .paper-top .g{font-family:'Black Han Sans',sans-serif;color:var(--gc);font-size:1.3rem}
@@ -192,6 +192,25 @@ input,textarea{font-family:inherit;color:var(--fg)}
 .mbox h3{font-family:'Gowun Batang',serif;color:var(--ink);margin-bottom:12px}
 .mbox .msg{white-space:pre-line;line-height:1.7}
 .err{color:var(--red);font-size:.86rem;margin-top:6px}
+.bot-btn{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:150;border:none;border-radius:999px;
+  background:linear-gradient(135deg,#5B2A6E,#8E4B9E);color:#fff;padding:12px 18px 12px 14px;font-family:'Black Han Sans','Gowun Batang',sans-serif;font-size:1.05rem;
+  display:flex;align-items:center;gap:8px;box-shadow:0 6px 18px rgba(91,42,110,.4)}
+.bot-btn .face{width:38px;height:38px;border-radius:50%;background:#FFE6FA;display:grid;place-items:center;font-size:1.4rem;animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.bot-panel{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(84px,calc(env(safe-area-inset-bottom,0px) + 84px));z-index:151;width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 120px);overflow:auto;
+  background:var(--card);border:2px solid #8E4B9E;border-radius:20px;box-shadow:0 12px 40px rgba(0,0,0,.28);padding:14px}
+.bot-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.bot-head .face{width:42px;height:42px;border-radius:50%;background:#FFE6FA;display:grid;place-items:center;font-size:1.5rem;flex:none}
+.bot-head b{font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:1.2rem;color:#8E4B9E}
+.bot-head .x{margin-left:auto;border:none;background:var(--soft);border-radius:10px;width:36px;height:36px;font-size:1.1rem}
+.bmsg{background:var(--soft);border-radius:4px 16px 16px 16px;padding:10px 12px;line-height:1.65;margin-bottom:8px;font-size:.95rem}
+.bmsg b{color:#8E4B9E}
+.vid{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;margin:6px 0}
+.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.bot-opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.bot-opts button,.bot-opts a{border:1.5px solid #8E4B9E;background:var(--card);color:#8E4B9E;border-radius:999px;padding:7px 12px;font-size:.86rem;font-weight:700;text-decoration:none}
+.bot-opts button.on{background:#8E4B9E;color:#fff}
+@media(max-width:520px){.bot-btn .lbl{display:none}.bot-btn{padding:10px}}
 .toast{position:fixed;bottom:max(24px,env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:11px 20px;border-radius:20px;font-size:.9rem;opacity:0;transition:.3s;pointer-events:none;z-index:999;max-width:calc(100% - 32px);text-align:center}
 .toast.show{opacity:1}
 .pop{animation:pop .4s cubic-bezier(.2,1.6,.4,1)}
@@ -242,6 +261,8 @@ input,textarea{font-family:inherit;color:var(--fg)}
 
 <div class="modal" id="modal" hidden><div class="mbox" id="mbox"></div></div>
 <div class="toast" id="toast"></div>
+<button class="bot-btn" id="botBtn" hidden aria-label="주제 봇 열기"><span class="face">🤖</span><span class="lbl">주제 봇</span></button>
+<div class="bot-panel" id="botPanel" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-app-compat.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-database-compat.min.js"></script>
@@ -302,7 +323,7 @@ function notesOf(g, t){ return Object.entries(NOTES[GK(g)] || {}).filter(([, v])
 function noteHTML(g, n, {del = false} = {}){
   return `<div class="note ${n.t === 'I' ? 'q' : ''}" style="--pc:${penOf(g, K(n.by))}"><span class="t">${esc(n.text)}</span><span class="by">${n.by}번</span>${del ? `<button class="x" data-del="${n.id}" aria-label="지우기">✕</button>` : ''}</div>`;
 }
-/* 디지털 4절지 */
+/* 모둠 PMI 판 */
 function boardHTML(g, {mine = false, admin = false} = {}){
   const P = notesOf(g, 'P'), M = notesOf(g, 'M'), I = notesOf(g, 'I');
   const canDel = n => admin || (mine && n.by === me);
@@ -348,7 +369,7 @@ function timerHTML(){ return `<span class="timer" id="sTimer" style="margin-left
 function introHTML(){
   return `<div class="topic"><small>오늘의 토의 주제</small>${TOPIC}</div>
   <div class="card"><div class="card-title">📱 PMI 토의란?</div><div class="pmi3"><div class="p"><b>P</b>Plus<br>장점</div><div class="m"><b>M</b>Minus<br>단점</div><div class="i"><b>I</b>Interesting<br>흥미로운 질문</div></div>
-  <p class="mt" style="line-height:1.8">모둠별로 <b>4절지 대신 이 화면</b>에 함께 써요. 가운데 <b>스마트폰 네모 안</b>에는 장점을, <b>네모 바깥</b>에는 단점을 써요.<br>모둠원마다 <b>펜 색깔이 달라요.</b> 한 사람이 대표로 쓰지 않고 <b>모두 함께</b> 써요!</p></div>
+  <p class="mt" style="line-height:1.8">모둠별로 <b>우리 모둠 PMI 판</b>에 함께 써요. 가운데 <b>스마트폰 네모 안</b>에는 장점을, <b>네모 바깥</b>에는 단점을 써요.<br>모둠원마다 <b>펜 색깔이 달라요.</b> 한 사람이 대표로 쓰지 않고 <b>모두 함께</b> 써요!</p></div>
   <div class="card"><div class="card-title">🗂️ 토의 단계</div>${stepsHTML()}<p class="tiny">① 의견 마련하고 나누기 (장점 찾기 · 단점 찾기) → ② 의견 모으기 (흥미로운 질문 생각해 보기) → ③ 의견 결정하기</p></div>`;
 }
 function renderStu(){
@@ -513,6 +534,41 @@ function renderStage(){
   st.innerHTML = h;
 }
 
+/* ═════ 주제 봇 ═════ */
+const VIDEO_ID = 'kkaU6ANN9CE', VIDEO_PAGE = 'https://textbook.jihak.co.kr/yPlayer/yEmbed.html?https://youtu.be/kkaU6ANN9CE';
+let botTab = 'topic';
+const BOT = {
+  topic: () => `<div class="bmsg">우리가 토의하는 주제는 <b>‘${TOPIC}’</b>이에요.<br>14세가 안 된 어린이는 SNS를 쓰지 못하게 법으로 정하자는 의견이에요. 이 법안이 생기면 어떤 점이 좋고(장점), 어떤 점이 걱정되는지(단점) 생각해 봐요.</div>
+    <div class="bmsg">🎬 주제가 헷갈리면 아래 영상을 다시 보고 와요!</div>
+    <div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${VIDEO_ID}?rel=0&playsinline=1" title="토의 주제 영상" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
+    <div class="bot-opts"><a href="${VIDEO_PAGE}" target="_blank" rel="noopener">영상이 안 나오면 여기를 눌러요 ↗</a></div>`,
+  pmi: () => `<div class="bmsg"><b>P (Plus) 장점</b> : 이 법안이 생기면 <u>좋아지는 점</u>이에요. → 스마트폰 네모 <b>안</b>에 써요.</div>
+    <div class="bmsg" style="color:var(--minus)"><b style="color:var(--minus)">M (Minus) 단점</b> : 이 법안 때문에 <u>생길 수 있는 문제</u>예요. → 네모 <b style="color:var(--minus)">바깥</b>에 써요.</div>
+    <div class="bmsg"><b style="color:var(--inter)">I (Interesting) 흥미로운 질문</b> : 장점과 단점을 보고 <u>더 생각해 볼 만한 질문</u>이에요.</div>`,
+  now: () => {
+    const ph = C.phase || 'wait';
+    const m = {wait:'선생님이 곧 시작해요. 그동안 🎬 주제 영상을 다시 봐도 좋아요.', intro:'PMI 토의가 무엇인지 알아보고 있어요.',
+      P:'지금은 <b>➕ 장점 찾기</b> 시간! 법안이 생기면 좋아지는 점을 한 칸에 하나씩 최대한 많이 써요.', M:'지금은 <b style="color:var(--minus)">➖ 단점 찾기</b> 시간! 법안 때문에 생길 수 있는 문제를 써요.',
+      I:`지금은 <b style="color:var(--inter)">❓ 흥미로운 질문</b> 시간!<br>“${esc(QS[C.qi || 0])}”<br>이 질문에 대한 나의 생각을 써요.`,
+      post:'지금은 <b>📝 내 의견 쓰기</b> 시간! 부작용은 줄이면서 안전한 디지털 환경을 만드는 구체적인 방법을 써요.<br>💡 ' + REFQ.map(esc).join('<br>💡 '),
+      final:'지금은 <b>✅ 모둠 의견 결정</b> 시간! 모둠 친구들의 포스트잇을 모아 가장 합리적인 의견으로 정리해요.', refl:'전체 토의를 되돌아보며 잘한 점과 아쉬운 점을 써요.'}[ph] || '';
+    return `<div class="bmsg">${m}</div>`;
+  }
+};
+function renderBot(){
+  const p = $('#botPanel'); if (p.hidden) return;
+  p.innerHTML = `<div class="bot-head"><span class="face">🤖</span><div><b>주제 봇</b><div class="tiny">궁금한 것을 눌러 봐요</div></div><button class="x" id="botX" aria-label="닫기">✕</button></div>
+    <div class="bot-opts" style="margin-bottom:10px"><button data-bt="topic" class="${botTab === 'topic' ? 'on' : ''}">🎬 주제가 뭐였지?</button><button data-bt="pmi" class="${botTab === 'pmi' ? 'on' : ''}">📱 PMI가 뭐였지?</button><button data-bt="now" class="${botTab === 'now' ? 'on' : ''}">🙋 지금 뭐 해야 해?</button></div>
+    ${BOT[botTab]()}`;
+}
+$('#botBtn').onclick = () => { const p = $('#botPanel'); p.hidden = !p.hidden; renderBot(); };
+$('#botPanel').addEventListener('click', e => {
+  if (e.target.closest('#botX')) { $('#botPanel').hidden = true; $('#botPanel').innerHTML = ''; return; }
+  const b = e.target.closest('[data-bt]'); if (b) { botTab = b.dataset.bt; renderBot(); }
+});
+function syncBot(){ const on = adminOn || me != null; $('#botBtn').hidden = !on; if (!on) { $('#botPanel').hidden = true; $('#botPanel').innerHTML = ''; } }
+setInterval(syncBot, 500);
+
 /* ═════ 시작 ═════ */
 function refresh(){ if (adminOn) renderAdmin(); else if (me != null && myG && curScreen === 'stu') renderStu(); }
 (function boot(){
@@ -534,7 +590,7 @@ function refresh(){ if (adminOn) renderAdmin(); else if (me != null && myG && cu
   R('posts').on('value', s => { POSTS = s.val() || {}; if (adminOn || ['post','final'].includes(C.phase)) refresh(); });
   R('final').on('value', s => { FINAL = s.val() || {}; if (adminOn || C.phase === 'final') refresh(); });
   R('refl').on('value', s => { REFL = s.val() || {}; if (adminOn) renderAdmin(); });
-  R('control').on('value', s => { const prev = C.phase; C = s.val() || {}; if (prev !== C.phase) stuKey = null; if (adminOn) renderAdmin(); else route(); });
+  R('control').on('value', s => { const prev = C.phase; C = s.val() || {}; if (prev !== C.phase) stuKey = null; if (adminOn) renderAdmin(); else route(); if (botTab === 'now') renderBot(); });
   if (!(pending >= 1 && pending <= N)) route();
 })();
 </script>
