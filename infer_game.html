@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>추론 게임 – 이야기의 전말을 밝혀라</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap">
+<style>
+:root{
+  --navy:#1F3350;--gold:#B5933A;--teal:#2D7A6B;--red:#D8483A;--ok:#2E8B57;--plum:#7B3F7A;
+  --bg:#F8F5EF;--card:#FFFFFF;--border:#DDD8CE;--fg:#2C2C2C;--muted:#7A7060;
+  --ink:#1F3350;--soft:#F3EEE4;--hover:#FFFBF0;--okbg:#E6F4EC;--nobg:#FDECEA;--plumbg:#F5E8F3;
+  color-scheme:light;
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#1A1B1E;--card:#242428;--border:#3A3A40;--fg:#E8E4DC;--muted:#A39E94;--ink:#EBD9AE;--soft:#2D2D33;--hover:#2F2B22;--okbg:#1E3328;--nobg:#3A2522;--plumbg:#33262F;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#1A1B1E;--card:#242428;--border:#3A3A40;--fg:#E8E4DC;--muted:#A39E94;--ink:#EBD9AE;--soft:#2D2D33;--hover:#2F2B22;--okbg:#1E3328;--nobg:#3A2522;--plumbg:#33262F;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--fg);font-family:'Gowun Dodum',sans-serif;min-height:100vh}
+body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+button{font-family:inherit;cursor:pointer;color:inherit}
+input,textarea{font-family:inherit;color:var(--fg)}
+[hidden]{display:none!important}
+.hdr{background:linear-gradient(135deg,#140F1F 0%,#1F3350 100%);color:#fff;padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));
+  display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:60;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.logo{font-family:'Black Han Sans','Gowun Batang',sans-serif;font-size:1.3rem;color:#FFE08A}
+.hdr .sub{font-size:.76rem;opacity:.82;margin-top:1px}
+.hdr-right{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.chip-me{border-radius:20px;padding:5px 14px;font-family:'Gowun Batang',serif;font-weight:700;font-size:.92rem;color:#fff;background:var(--gc,var(--gold))}
+.hbtn{background:transparent;border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:8px;padding:6px 12px;font-size:.8rem}
+.net-warn{background:#FDECEA;color:#8B1E14;text-align:center;padding:10px 16px;font-size:.9rem}
+.screen{display:none}.screen.active{display:block}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 16px 70px}
+.wrap.narrow{max-width:800px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin-bottom:16px}
+.card-title{font-family:'Gowun Batang',serif;font-weight:700;font-size:1.05rem;color:var(--ink);border-left:4px solid var(--plum);padding-left:10px;margin-bottom:12px}
+.tiny{font-size:.82rem;color:var(--muted);line-height:1.6}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mt{margin-top:12px}.mb{margin-bottom:12px}.center{text-align:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:12px;padding:11px 20px;font-family:'Gowun Batang',serif;font-weight:700;font-size:.95rem;line-height:1.3;transition:.15s}
+.btn-navy{background:var(--navy);color:#fff}.btn-teal{background:var(--teal);color:#fff}.btn-gold{background:var(--gold);color:#fff}.btn-red{background:var(--red);color:#fff}.btn-plum{background:var(--plum);color:#fff}
+.btn-ghost{background:transparent;border:1.5px solid var(--border);color:var(--fg)}
+.btn-lg{padding:14px 26px;font-size:1.05rem}.btn-sm{padding:6px 12px;font-size:.82rem;border-radius:9px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.next-row{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;flex-wrap:wrap;align-items:center}
+
+.hero{background:radial-gradient(circle at 82% 18%,#5B3A72 0%,#24183A 55%,#100B1A 100%);color:#fff;border-radius:20px;padding:24px 22px;margin-bottom:18px;position:relative;overflow:hidden}
+.hero::after{content:'🔍';position:absolute;right:18px;top:10px;font-size:4.6rem;opacity:.9}
+.hero .tag{display:inline-block;background:#C2407E;font-family:'Black Han Sans',sans-serif;padding:4px 12px;border-radius:8px;transform:rotate(-2deg)}
+.hero h1{font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:clamp(1.6rem,4.4vw,2.4rem);color:#FFE08A;margin:12px 0 6px;line-height:1.25;max-width:78%}
+.hero .goal{margin-top:12px;background:rgba(255,255,255,.12);border:1px dashed rgba(255,255,255,.45);border-radius:12px;padding:10px 14px;font-size:.93rem;line-height:1.6}
+.num-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media(max-width:560px){.num-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.num-btn{border-radius:18px;border:2.5px solid var(--border);background:var(--card);color:var(--ink);padding:16px 0 12px;font-family:'Black Han Sans','Gowun Batang',sans-serif;font-size:2.1rem;position:relative;line-height:1}
+.num-btn small{display:block;font-family:'Gowun Dodum',sans-serif;font-size:.72rem;color:var(--muted);margin-top:6px}
+.num-btn .dot{position:absolute;top:9px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--ok)}
+.grp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grp-btn{border-radius:18px;border:3px solid var(--gc);background:var(--card);padding:22px 12px;text-align:center}
+.grp-btn b{display:block;font-family:'Black Han Sans','Gowun Batang',sans-serif;font-weight:400;font-size:2rem;color:var(--gc)}
+.grp-btn span{font-size:.82rem;color:var(--muted)}
+.grp-btn:hover,.grp-btn.on{background:var(--gc)}
+.grp-btn:hover b,.grp-btn.on b,.grp-btn:hover span,.grp-btn.on span{color:#fff}
+
+.look{text-align:center;padding:46px 20px}
+.look .ic{font-size:4rem}
+.look h2{font-family:'Black Han Sans','Gowun Batang',sans-serif;font-weight:400;font-size:clamp(1.8rem,5vw,2.4rem);color:var(--ink);margin:14px 0 8px}
+.look p{color:var(--muted);line-height:1.7}
+.goal-big{font-size:clamp(1.3rem,3.4vw,1.9rem);font-weight:700;text-align:center;line-height:1.6;padding:12px}
+.goal-big em{font-style:normal;color:#1E6FB8}
+.bubble{background:var(--plumbg);border-radius:22px;padding:16px 20px;font-size:clamp(1.05rem,2.5vw,1.25rem);line-height:1.8;text-align:center}
+.bubble b{color:#C2407E}
+.rules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:760px){.rules{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rule{border-radius:16px;padding:14px 10px;text-align:center;background:var(--soft);line-height:1.5;font-size:.95rem}
+.rule .ic{font-size:2rem;display:block}
+.rule b{display:block;font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:1.05rem;color:var(--plum);margin:4px 0}
+
+/* 이야기 (검은 화면) */
+.story{background:#000;color:#fff;border-radius:18px;padding:26px 20px 28px;text-align:center;position:relative;overflow:hidden}
+.story .lv{display:inline-block;font-size:.85rem;color:#FFD6EC;border:1px solid rgba(255,214,236,.5);border-radius:999px;padding:3px 12px;margin-bottom:6px}
+.story .ttl{font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:clamp(1.6rem,4.6vw,2.6rem);margin-bottom:12px}
+.story .txt{font-family:'Gowun Batang',serif;font-weight:700;font-size:clamp(1.15rem,3vw,1.75rem);line-height:1.75}
+.story .why{color:#FFE600}
+.story.big .txt{font-size:clamp(1.3rem,3.4vw,2.1rem)}
+.truth{background:#fff;color:#111;border:4px solid #E22;border-radius:18px;padding:22px 20px;text-align:center;margin-bottom:16px}
+.truth .ttl{font-family:'Black Han Sans',sans-serif;font-weight:400;color:#E11;font-size:clamp(1.6rem,4.4vw,2.4rem);margin-bottom:10px}
+.truth .txt{font-family:'Gowun Batang',serif;font-weight:700;font-size:clamp(1.1rem,2.9vw,1.6rem);line-height:1.75}
+.qex{display:flex;flex-direction:column;gap:12px;align-items:flex-end;padding:6px 0}
+.qex div{background:var(--plumbg);border-radius:30px 30px 30px 6px;padding:14px 24px;font-size:clamp(1.05rem,2.6vw,1.4rem);font-weight:700;max-width:92%;box-shadow:0 3px 8px rgba(0,0,0,.12)}
+.qex div::before{content:'🙋 '}
+.steps{display:flex;gap:6px;justify-content:center;margin-bottom:12px;flex-wrap:wrap}
+.steps span{border-radius:999px;padding:4px 12px;font-size:.82rem;background:var(--soft);color:var(--muted)}
+.steps span.on{background:var(--plum);color:#fff}
+
+/* 게임 */
+.act-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.act-no{border-radius:12px;padding:6px 14px;font-family:'Black Han Sans',sans-serif;color:#fff;background:var(--plum)}
+.act-title{font-family:'Black Han Sans','Gowun Batang',sans-serif;font-weight:400;font-size:clamp(1.3rem,3vw,1.7rem);color:var(--ink)}
+.stage-pills{display:flex;gap:6px;flex-wrap:wrap}
+.stage-pills span{border-radius:999px;padding:4px 12px;font-size:.82rem;background:var(--soft);color:var(--muted)}
+.stage-pills span.on{background:var(--navy);color:#fff}
+.timer{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 14px;background:var(--navy);color:#fff;font-family:'Black Han Sans',sans-serif;font-size:1.3rem;font-variant-numeric:tabular-nums}
+.timer small{font-family:'Gowun Dodum',sans-serif;font-size:.75rem;opacity:.8}
+.timer.warn{background:#E8742A}.timer.over{background:var(--red)}
+.hints{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.hint{background:#2A1A33;color:#FFE08A;border-radius:12px;padding:10px 14px;text-align:left;font-size:clamp(.98rem,2.4vw,1.15rem);line-height:1.55}
+.hint b{color:#FF9FCF;margin-right:6px}
+.game-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}
+@media(max-width:860px){.game-grid{grid-template-columns:minmax(0,1fr)}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{border:1.5px solid var(--border);background:var(--soft);border-radius:999px;padding:7px 12px;font-size:.92rem}
+.chip.end{background:var(--plumbg);border-color:transparent}
+.qin{display:flex;gap:8px}
+.inp,.ta{border:1.5px solid var(--border);border-radius:10px;padding:11px 12px;font-size:1rem;background:var(--card);width:100%;min-width:0}
+.inp:focus,.ta:focus{outline:2px solid var(--plum);border-color:var(--plum)}
+.ta{min-height:130px;resize:vertical;line-height:1.7;font-size:1.05rem}
+.qlist{display:flex;flex-direction:column;gap:7px;max-height:62vh;overflow:auto;padding-right:2px}
+.q{display:flex;gap:8px;align-items:flex-start;border:1.5px solid var(--border);border-left:6px solid var(--gc);border-radius:12px;padding:8px 10px;background:var(--card)}
+.q .who{flex:none;font-size:.75rem;color:var(--gc);font-weight:700;min-width:44px;padding-top:3px}
+.q .t{flex:1;min-width:0;line-height:1.5;font-size:1rem;word-break:keep-all;overflow-wrap:anywhere}
+.q .key{color:#D4A017}
+.q.mine{background:var(--hover)}
+.q.adm{flex-wrap:wrap}.q.adm .t{font-size:1.1rem}.q.adm .abtns{width:100%;justify-content:flex-start;padding-left:52px}
+@media(max-width:560px){.hdr .sub{display:none}.logo{font-size:1.1rem}}
+.ans{flex:none;border-radius:999px;padding:3px 11px;font-weight:700;font-size:.88rem;color:#fff;white-space:nowrap}
+.ans.Y{background:var(--ok)}.ans.N{background:var(--red)}.ans.H{background:#E8A21A}.ans.X{background:#8A8478}.ans.P{background:transparent;color:var(--muted);border:1.5px dashed var(--border)}
+.abtns{display:flex;gap:4px;flex-wrap:wrap;flex:none;justify-content:flex-end}
+.abtns button{border:none;border-radius:9px;padding:7px 11px;font-weight:700;font-size:.9rem;color:#fff}
+.abtns .Y{background:var(--ok)}.abtns .N{background:var(--red)}.abtns .H{background:#E8A21A}.abtns .X{background:#8A8478}
+.abtns .ic{background:var(--soft);color:var(--fg);padding:7px 9px}
+.abtns .ic.on{background:#FFE08A;color:#222}
+.clues{display:flex;flex-direction:column;gap:6px}
+.clue{background:var(--okbg);border-radius:10px;padding:8px 12px;line-height:1.5;font-size:.98rem}
+.clue.H{background:#FFF3D6;color:#5A4000}
+.clue b{margin-left:6px}
+.qcount{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.qc{border:2px solid var(--gc);border-radius:12px;padding:8px;text-align:center}
+.qc b{display:block;font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:1.6rem;color:var(--gc)}
+.qc span{font-size:.75rem;color:var(--muted)}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tab{border:1.5px solid var(--border);background:var(--card);border-radius:999px;padding:5px 12px;font-size:.85rem}
+.tab.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.gboards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:820px){.gboards{grid-template-columns:minmax(0,1fr)}}
+.gb{border:3px solid var(--gc);border-radius:16px;padding:14px;background:var(--card)}
+.gb h4{font-family:'Gowun Batang',serif;color:var(--gc);display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:1.1rem}
+.gb .gt{white-space:pre-wrap;line-height:1.7;font-size:1.05rem;min-height:3em}
+.gb .gt.empty{color:var(--muted);font-size:.9rem}
+.jbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.jbtn{border:2px solid var(--border);background:var(--card);border-radius:10px;padding:6px 10px;font-weight:700;font-size:.88rem}
+.jbtn.on{background:var(--gc);border-color:var(--gc);color:#fff}
+.jres{display:inline-block;border-radius:999px;padding:3px 12px;font-weight:700;color:#fff;background:var(--gc);font-size:.9rem}
+.done-tag{font-size:.78rem;border-radius:999px;padding:2px 10px;background:var(--okbg);color:var(--ok);font-weight:700}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:820px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.gcard{border:3px solid var(--gc);border-radius:16px;padding:12px;text-align:center;background:var(--card)}
+.gcard h4{font-family:'Gowun Batang',serif;color:var(--gc)}
+.gcard .s{font-family:'Black Han Sans',sans-serif;font-size:2.2rem}
+.gcard .tiny{line-height:1.45}
+.gcard.win{background:#FFF4C2;color:#222}
+.gcard.win .tiny{color:#5A4A20}
+.feel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(max-width:600px){.feel{grid-template-columns:minmax(0,1fr)}}
+.fchip{border:2.5px solid var(--border);background:var(--card);border-radius:14px;padding:12px;text-align:left;font-size:1rem;line-height:1.45}
+.fchip.on{border-color:var(--plum);background:var(--plumbg);font-weight:700}
+.fchip.on::before{content:'✔ ';color:var(--plum)}
+.pick4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:600px){.pick4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fb{font-weight:700;color:var(--ok)}
+
+/* 관리자 */
+.phase-bar{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+@media(max-width:820px){.phase-bar{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ph-btn{border:2.5px solid var(--border);background:var(--card);border-radius:12px;padding:8px 4px;font-family:'Gowun Batang',serif;font-weight:700;font-size:.82rem;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.25}
+.ph-btn .ic{font-size:1.2rem}
+.ph-btn.on{border-color:var(--gold);background:var(--hover);box-shadow:0 0 0 3px rgba(181,147,58,.28)}
+.mem-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:700px){.mem-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mem{border:2px solid var(--gc);border-radius:12px;padding:10px}
+.mem b{color:var(--gc);font-family:'Gowun Batang',serif}
+.ns{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.ns span{font-size:.78rem;border-radius:999px;padding:2px 8px;background:var(--soft)}
+.ns span.on{background:#D9F0E2;color:#1D5E39}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ctl .lbl{font-size:.82rem;color:var(--muted);margin-right:2px}
+.seg{border:2px solid var(--border);background:var(--card);border-radius:10px;padding:7px 12px;font-weight:700;font-size:.9rem}
+.seg.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.addq{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.addq .inp{flex:1 1 220px}
+.gsel{border:2px solid var(--gc);background:var(--card);color:var(--gc);border-radius:9px;padding:7px 10px;font-weight:700;font-size:.85rem}
+.gsel.on{background:var(--gc);color:#fff}
+body.present .hide-present{display:none!important}
+body.present .story .txt{font-size:clamp(1.4rem,3vw,2.3rem)}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) 140px 34px;gap:8px;align-items:center;font-size:.9rem;padding:3px 0}
+.bar{height:10px;border-radius:6px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--plum)}
+
+.modal{position:fixed;inset:0;background:rgba(15,20,30,.58);display:flex;align-items:center;justify-content:center;z-index:200;padding:16px}
+.mbox{background:var(--card);color:var(--fg);border-radius:18px;padding:22px;width:min(520px,100%);max-height:92vh;overflow:auto}
+.mbox h3{font-family:'Gowun Batang',serif;color:var(--ink);margin-bottom:12px}
+.mbox .msg{white-space:pre-line;line-height:1.7}
+.err{color:var(--red);font-size:.86rem;margin-top:6px}
+.toast{position:fixed;bottom:max(24px,env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:11px 20px;border-radius:20px;font-size:.9rem;opacity:0;transition:.3s;pointer-events:none;z-index:999;max-width:calc(100% - 32px);text-align:center}
+.toast.show{opacity:1}
+.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+</style>
+</head>
+<body>
+<header class="hdr">
+  <div><div class="logo">🔍 추론 게임 도전하기</div><div class="sub">5-2 국어 5단원 추론하며 읽어요 · 1차시 · 추론을 위한 질문을 하며 추론 게임하기</div></div>
+  <div class="hdr-right">
+    <span id="meChip" class="chip-me" hidden></span>
+    <button id="groupBtn" class="hbtn" hidden>모둠 바꾸기</button>
+    <button id="logoutBtn" class="hbtn" hidden>번호 바꾸기</button>
+    <button id="adminBtn" class="hbtn">관리자</button>
+  </div>
+</header>
+<div id="netWarn" class="net-warn" hidden>⚠️ 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</div>
+
+<section id="scr-login" class="screen"><div class="wrap narrow">
+  <div class="hero"><span class="tag">활동 3</span>
+    <h1>추론 게임으로 이야기의 전말을 밝혀라!</h1>
+    <div class="goal">🕵️ 이야기의 일부분만 듣고, 질문으로 단서를 모아 <b>전체 이야기</b>를 추론해요. 의미 있는 질문을 많이 할수록 유리해요!</div></div>
+  <div class="card"><div class="card-title">🙋 내 번호를 눌러 들어와요</div><div class="num-grid" id="numGrid"></div></div>
+</div></section>
+<section id="scr-group" class="screen"><div class="wrap narrow">
+  <div class="card"><div class="card-title">👥 우리 모둠을 골라요</div><div class="grp-grid" id="grpGrid"></div>
+  <p class="tiny mt">모둠은 나중에 위쪽 ‘모둠 바꾸기’로 바꿀 수 있어요.</p></div>
+</div></section>
+<section id="scr-stu" class="screen"><div class="wrap" id="stuBody"></div></section>
+
+<section id="scr-admin" class="screen"><div class="wrap">
+  <div class="row mb hide-present" style="justify-content:space-between"><h2 style="font-family:'Gowun Batang',serif;color:var(--ink)">🔐 선생님 진행 화면</h2>
+    <div class="row"><button class="btn btn-plum btn-sm" id="presentBtn">📺 전자칠판 크게 보기</button><button class="btn btn-ghost btn-sm" id="adminExit">학생 화면으로</button></div></div>
+  <button class="btn btn-ghost btn-sm" id="presentOff" style="position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:70" hidden>⚙️ 진행 메뉴 보기</button>
+  <div class="card hide-present"><div class="phase-bar" id="phaseBar"></div></div>
+  <div class="card hide-present"><div class="card-title">👥 모둠별 접속 학생</div><div class="mem-row" id="memRow"></div></div>
+  <div id="adminBody"></div>
+  <div class="card hide-present"><div class="card-title">⚙️ 초기화</div>
+    <div class="row"><button class="btn btn-ghost btn-sm" data-reset="qs">❓ 질문 모두 지우기</button><button class="btn btn-ghost btn-sm" data-reset="guess">📝 추론·점수 지우기</button>
+      <button class="btn btn-ghost btn-sm" data-reset="members">모둠 선택 초기화</button><button class="btn btn-red btn-sm" data-reset="all">🗑 전체 초기화</button></div></div>
+</div></section>
+
+<div class="modal" id="modal" hidden><div class="mbox" id="mbox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-database-compat.min.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyB7jCVyieaTKyvarkAvaDLNinxUWppTCdI",
+  authDomain: "banwel-51.firebaseapp.com",
+  databaseURL: "https://banwel-51-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "banwel-51",
+  storageBucket: "banwel-51.appspot.com",
+  messagingSenderId: "489949688381",
+  appId: "1:489949688381:web:680ce2806ba0f2e810b054"
+};
+const ROOT = 'classroom/infer_game', ADMIN_PW = '126758', N = 15, MAXPEND = 3;
+const DURS = {ask: 7 * 60000, guess: 3 * 60000};
+const GCOL = ['#8A8478', '#E74C3C', '#2D7A6B', '#7C3AED', '#B5933A'];
+
+/* 예시 이야기 (서점) */
+const EX = {
+  story: '한 남자의 집 근처 서점이<br>가까운 시일 내에 오픈한다고 한다.<br>그 소식을 들은 남자는 정말 기뻐했다.<br>하지만 서점이 오픈했어도,<br>남자는 그 서점에 가지 않았다.<br><span class="why">왜일까?</span>',
+  qs: ['남자는 평소에 책을 좋아하나요?', '새로 생긴 서점이 집과 매우 가까웠나요?', '서점을 만들 때, 공사 소리가 났나요?'],
+  truth: '남자의 집과 서점이 가까워서<br>서점을 짓는 공사 소음이 굉장히 심했다.<br>남자는 이 때문에 잠을 매우 설쳤다.<br>서점이 오픈하자 남자는 이제야<br>잠을 푹 잘 수 있다는 사실에<br>매우 기뻐했다.'
+};
+/* 게임 이야기 4개 */
+const GAMES = [
+  {sid:'g1', no:'첫 번째 이야기', lv:1, title:'한 남자', color:'#E8E000',
+    story:'한 남자가 식당에 들어와<br>목이 마르다며 물 한 잔을 달라고 부탁했다.<br>그런데 식당 주인은 물을 주는 대신 갑자기<br>고함을 지르며 쟁반을 소리 나게 탕 쳤다.<br>남자는 깜짝 놀랐지만, 이내 미소를 지으며<br>"고맙습니다!" 하고 인사를 하고 나갔다.<br><span class="why">남자는 왜 고마워했을까?</span>',
+    truth:'남자는 심한 ‘딸꾹질’을 하고 있었다.<br>주인은 남자의 딸꾹질을 멈춰주기 위해 일부러<br>깜짝 놀라게 한 것이었고, 딸꾹질이 멈추자<br>남자는 물을 마실 필요가 없어져<br>고마워하며 나간 것이다.',
+    hints:['남자는 정말로 물이 마시고 싶었던 것은 아니에요.', '남자의 몸에서 자꾸 어떤 소리가 나고 있었어요.', '이것은 깜짝 놀라면 멈추기도 해요.'],
+    subj:['남자는','식당 주인은','물은','고함과 쟁반 소리는','남자의 몸에']},
+  {sid:'g2', no:'두 번째 이야기', lv:2, title:'철수와 영희', color:'#FF3B3B',
+    story:'철수의 부모님은 최근 TV에 나와<br>연일 대중의 관심을 받고 있었다.<br>영희는 철수의 부모님을 보고 철수에게<br>“너희 부모님이 또 TV에 나오고 있어!”<br>라고 웃으며 말했다.<br>철수는 영희의 이야기를 듣고<br>더 슬프게 울었다. <span class="why">왜일까?</span>',
+    truth:'영희는 철수를 납치한 납치범이다.<br>철수의 납치는 전국적인 화제가 됐고,<br>철수의 부모님은 철수를 찾아달라며<br>TV에 나와 애원하고 있었던 것이다.',
+    hints:['철수는 지금 자기 집에 있지 않아요.', '영희는 철수의 친구가 아니에요.', '부모님은 TV에서 누군가를 애타게 찾고 있어요.'],
+    subj:['철수는','영희는','철수의 부모님은','TV에서','철수가 있는 곳은']},
+  {sid:'g3', no:'세 번째 이야기', lv:3, title:'과학자', color:'#FFC000',
+    story:'한 과학자가 세상을 바꿀<br>아주 중대한 실험에 성공했다.<br>그러나 아무도 성공의 순간을<br>기뻐하지 않았다.<br><span class="why">왜일까?</span>',
+    truth:'과학자의 실험은 시간을 멈추는 실험이었다.<br>시간을 멈추는데 성공하여,<br>모두의 시간이 멈췄기 때문에<br>아무도 기뻐하지 않은 것이다.',
+    hints:['실험이 성공한 순간, 주변 사람들은 아무것도 할 수 없었어요.', '사람들은 화가 나거나 슬픈 것이 아니었어요.', '그 순간 시계 바늘도 움직이지 않았어요.'],
+    subj:['과학자는','실험은','주변 사람들은','실험 장소는','세상은']},
+  {sid:'g4', no:'네 번째 이야기', lv:4, title:'스쿠버 다이빙', color:'#19B4F0',
+    story:'스쿠버 다이빙 옷을 입은 남성이<br>불에 탄 나무 꼭대기에 매달려<br>사망한 채로 발견되었다.<br><span class="why">이 남성은 왜 사망했을까?</span>',
+    truth:'남성은 숲 근처 강에서 스쿠버 다이빙을<br>즐기고 있었다. 그 때 근처에 있던 숲에서<br>큰 화재가 발생하였다. 산불 진압을 위해<br>소방 헬기가 강물에서 물을 뜨기 시작했고<br>이 때, 남성이 같이 올라가게 됐다.<br>헬기가 높은 하늘에서 물을 쏟아 붓자<br>남성도 함께 떨어져 사망한 것이다.',
+    hints:['남성은 숲 근처의 물에서 스쿠버 다이빙을 하고 있었어요.', '그때 숲에 큰불이 났어요.', '하늘을 나는 무언가가 물을 퍼 갔어요.'],
+    subj:['남성은','나무는','불은','근처에','하늘에서']}
+];
+const ENDS = ['했나요?', '인가요?', '있었나요?', '관련이 있나요?'];
+const ANS = {Y:'⭕ 예', N:'❌ 아니요', H:'🔶 비슷해요', X:'➖ 상관없어요'};
+const JUDGE = [[3,'🎯 정답 +3'],[2,'👍 거의 정답 +2'],[1,'💪 도전 +1'],[0,'아직 0']];
+const JLABEL = {3:'🎯 정답! +3', 2:'👍 거의 정답 +2', 1:'💪 도전 +1', 0:'0점'};
+const FEELS = ['질문을 많이 할수록 의미 있는 단서가 많이 모였어요', '‘예/아니요’로 답할 수 있게 질문하는 것이 중요했어요', '친구의 질문과 대답도 귀 기울여 듣고 활용했어요', '모은 단서를 연결해 전체 이야기를 짐작할 수 있었어요', '이야기 속 상황을 여러 방향으로 생각해 보았어요', '처음 생각과 전말이 달라서 놀랐어요', '추론 게임이 재미있어서 또 하고 싶어요', '글을 읽을 때도 이렇게 질문하며 추론해 보고 싶어요'];
+const PHASES = [['wait','⏸','대기'],['goal','🎯','공부할 내용'],['how','💡','게임 방법'],['g1','1️⃣','한 남자'],['g2','2️⃣','철수와 영희'],['g3','3️⃣','과학자'],['g4','4️⃣','스쿠버 다이빙'],['wrap','🏆','정리']];
+const STAGES = [['ask','❓ 질문하기'],['guess','📝 추론 쓰기'],['reveal','🔓 전말 공개']];
+const HOWSTEPS = ['이야기 듣기', '질문하기', '전말 밝히기', '시작!'];
+
+/* ═════ Firebase · 공통 ═════ */
+let db = null;
+try { firebase.initializeApp(firebaseConfig); db = firebase.database(); } catch (e) { console.warn(e); }
+const R = p => db.ref(ROOT + (p ? '/' + p : ''));
+const TS = () => firebase.database.ServerValue.TIMESTAMP;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const K = n => 'n' + String(n).padStart(2, '0');
+const GK = g => 'g' + g;
+const numOf = k => parseInt(String(k).slice(1), 10);
+const arr = v => Array.isArray(v) ? v.filter(x => x != null) : (v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map(k => v[k]).filter(x => x != null) : []);
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let toastT; function toast(m, ms = 2400){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+let modalClose = null;
+function openModal(h, onClose){ $('#mbox').innerHTML = h; $('#modal').hidden = false; modalClose = onClose || null; }
+function closeModal(){ $('#modal').hidden = true; const f = modalClose; modalClose = null; if (f) f(); }
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+function ask(msg, {ok = '확인', danger = false} = {}){
+  return new Promise(res => {
+    openModal(`<h3>확인해 주세요</h3><div class="msg">${esc(msg)}</div><div class="next-row"><button class="btn btn-ghost" id="aNo">취소</button><button class="btn ${danger ? 'btn-red' : 'btn-navy'}" id="aYes">${esc(ok)}</button></div>`, () => res(false));
+    $('#aNo').onclick = closeModal; $('#aYes').onclick = () => { modalClose = null; closeModal(); res(true); };
+  });
+}
+const gName = g => g ? `${g}모둠` : '선생님';
+let serverOffset = 0; const now = () => Date.now() + serverOffset;
+const gameOf = ph => GAMES.find(x => x.sid === ph) || null;
+const stars = n => '★'.repeat(n) + '☆'.repeat(4 - n);
+
+/* ═════ 공통 상태 ═════ */
+let C = {}, PRES = {}, MEMBERS = {}, QS = {}, GU = {}, JD = {}, RF = {}, curScreen = null, me = null, myG = null, adminOn = false;
+function show(id){ $$('.screen').forEach(s => s.classList.toggle('active', s.id === 'scr-' + id)); if (curScreen !== id) window.scrollTo(0, 0); curScreen = id; }
+function groupMembers(g){ return Object.entries(MEMBERS).filter(([, v]) => v && v.g === g).map(([k]) => k).sort(); }
+const stageOf = () => (C.stage && C.stage[C.phase]) || 'ask';
+const hintsOf = sid => (C.hints && C.hints[sid]) || 0;
+function qList(sid){ return Object.entries(QS[sid] || {}).filter(([, q]) => q && q.t).map(([id, q]) => Object.assign({id}, q)).sort((a, b) => (a.at || 0) - (b.at || 0)); }
+function qCount(sid, g){ return qList(sid).filter(q => q.g === g).length; }
+function keyCount(g){ return GAMES.reduce((s, G) => s + qList(G.sid).filter(q => q.g === g && q.key).length, 0); }
+function judgeSum(g){ return GAMES.reduce((s, G) => s + ((JD[G.sid] || {})[GK(g)] || 0), 0); }
+const totalScore = g => judgeSum(g) + keyCount(g);
+
+/* ═════ 공통 그리기 ═════ */
+function storyCard(G, big){
+  return `<div class="story ${big ? 'big' : ''}"><span class="lv">${G.no} · 난이도 ${stars(G.lv)}</span><div class="ttl" style="color:${G.color}">&lt;${esc(G.title)}&gt;</div><div class="txt">${G.story}</div><div class="hints" id="hintBox">${hintsHTML(G)}</div></div>`;
+}
+function hintsHTML(G){ const n = hintsOf(G.sid); return G.hints.slice(0, n).map((h, i) => `<div class="hint pop"><b>💡 힌트 ${i + 1}</b>${esc(h)}</div>`).join(''); }
+function truthCard(G){ return `<div class="truth pop"><div class="ttl">&lt;사건의 전말&gt;</div><div class="txt">${G.truth}</div></div>`; }
+function clueHTML(sid){
+  const cl = qList(sid).filter(q => q.a === 'Y' || q.a === 'H' || q.key);
+  if (!cl.length) return '<p class="tiny">아직 모은 단서가 없어요. ‘예’라는 대답을 받은 질문이 여기에 모여요.</p>';
+  return `<div class="clues">${cl.map(q => `<div class="clue ${q.a === 'H' ? 'H' : ''}">${q.key ? '⭐ ' : ''}${esc(q.t)}<b>${q.a ? ANS[q.a] : ''}</b></div>`).join('')}</div>`;
+}
+function qItem(q, {admin = false, mineG = null} = {}){
+  const who = q.n ? `${q.n}번` : '선생님';
+  const right = admin
+    ? `<div class="abtns">${['Y','N','H','X'].map(a => `<button class="${a}" data-qa="${a}" data-qid="${q.id}" style="${q.a && q.a !== a ? 'opacity:.35' : ''}">${ANS[a]}</button>`).join('')}<button class="ic ${q.key ? 'on' : ''}" data-qkey="${q.id}" title="핵심 질문 (+1점)">⭐</button><button class="ic" data-qdel="${q.id}" title="지우기">🗑</button></div>`
+    : `<span class="ans ${q.a || 'P'}">${q.a ? ANS[q.a] : '대답 기다리는 중…'}</span>`;
+  return `<div class="q ${admin ? 'adm' : ''} ${mineG && q.g === mineG ? 'mine' : ''}" style="--gc:${GCOL[q.g || 0]}"><span class="who">${q.g ? gName(q.g) : ''}<br>${who}</span><span class="t">${q.key ? '<span class="key">⭐</span> ' : ''}${esc(q.t)}</span>${right}</div>`;
+}
+function qCountHTML(sid){ return `<div class="qcount">${[1,2,3,4].map(g => `<div class="qc" style="--gc:${GCOL[g]}"><b>${qCount(sid, g)}</b><span>${gName(g)} 질문</span></div>`).join('')}</div>`; }
+function boardHTML(){
+  const sc = [1,2,3,4].map(g => ({g, s: totalScore(g), j: judgeSum(g), k: keyCount(g), q: GAMES.reduce((t, G) => t + qCount(G.sid, g), 0)}));
+  const max = Math.max(...sc.map(x => x.s));
+  return `<div class="board">${sc.map(x => `<div class="gcard ${max > 0 && x.s === max ? 'win' : ''}" style="--gc:${GCOL[x.g]}"><h4>${gName(x.g)}${max > 0 && x.s === max ? ' 🏆' : ''}</h4><div class="s">${x.s}</div><div class="tiny">추론 ${x.j}점 · ⭐핵심 질문 ${x.k}점<br>보낸 질문 ${x.q}개</div></div>`).join('')}</div>`;
+}
+function goalHTML(){
+  return `<div class="card"><div class="card-title">🎯 오늘 공부할 내용</div><div class="goal-big"><em>추론을 위한 질문</em>을 하며,<br>추론 게임을 해 봅시다.</div></div>
+  <div class="card"><div class="card-title">🕵️ 추론 게임이란?</div><div class="bubble">추론 게임은 <b>이야기의 일부분</b>을 듣고,<br>여러 <b>질문</b>을 통해 정보를 모은 뒤<br><b>전체 이야기의 내용을 추론</b>하는 게임이에요.</div></div>
+  <div class="card"><div class="card-title">📋 게임 규칙</div><div class="rules">
+    <div class="rule"><span class="ic">📖</span><b>1. 이야기 듣기</b>이야기의 일부분을 잘 읽어요.</div>
+    <div class="rule"><span class="ic">🙋</span><b>2. 질문하기</b>선생님이 <b>예 / 아니요</b>로 대답할 수 있게 질문해요.</div>
+    <div class="rule"><span class="ic">🧩</span><b>3. 단서 모으기</b>친구들의 질문과 대답도 모두 단서가 돼요.</div>
+    <div class="rule"><span class="ic">📝</span><b>4. 전말 추론</b>모둠이 함께 전체 이야기를 추론해 써요.</div></div>
+    <p class="tiny mt">🏅 점수: 정답 +3 · 거의 정답 +2 · 도전 +1 · 선생님이 고른 ⭐핵심 질문 +1</p></div>`;
+}
+function howHTML(step){
+  const s = Math.max(0, Math.min(3, step || 0));
+  let h = `<div class="steps">${HOWSTEPS.map((t, i) => `<span class="${i === s ? 'on' : ''}">${i + 1}. ${t}</span>`).join('')}</div>`;
+  if (s === 0) h += `<div class="card"><div class="card-title">예를 들어 볼게요. 다음과 같은 이야기가 제시됩니다.</div><div class="story pop"><div class="txt">${EX.story}</div></div></div>`;
+  else if (s === 1) h += `<div class="card"><div class="card-title">이야기를 듣고 이런 질문을 할 수 있어요.</div><div class="story" style="padding:14px 18px;margin-bottom:14px"><div class="txt" style="font-size:clamp(.95rem,2.2vw,1.15rem)">${EX.story}</div></div><div class="qex">${EX.qs.map((q, i) => `<div class="pop" style="animation-delay:${i * .25}s">${esc(q)}</div>`).join('')}</div>
+    <p class="tiny mt">💡 ‘예 / 아니요’로 대답할 수 있는 질문이어야 해요. “왜 기뻐했나요?”처럼 답을 바로 물어보는 질문은 안 돼요!</p></div>`;
+  else if (s === 2) h += `<div class="card"><div class="card-title">질문을 통해 얻은 정보를 종합해 이야기의 전말을 밝혀요.</div><div class="story pop"><div class="txt">${EX.truth}</div></div></div>`;
+  else h += `<div class="card"><div class="goal-big">이해했나요?<br><em>그럼 지금부터 시작해 볼게요.</em></div><div class="bubble">추론 게임에서 중요한 것은 <b>의미 있는 정보를 많이 모으는 것!</b><br>최대한 많이 질문을 해서 의미 있는 정보를 모아보세요.</div></div>`;
+  return h;
+}
+
+/* ═════ 학생 ═════ */
+function renderNumGrid(){ $('#numGrid').innerHTML = Array.from({length:N}, (_, i) => { const n = i + 1; return `<button class="num-btn" data-num="${n}">${PRES[K(n)] ? '<span class="dot"></span>' : ''}${n}<small>번</small></button>`; }).join(''); }
+$('#numGrid').addEventListener('click', async e => { const b = e.target.closest('[data-num]'); if (!b) return; const n = +b.dataset.num; if (await ask(`${n}번이 맞나요?`, {ok:`네, ${n}번이에요`})) login(n); });
+function renderGroupGrid(){
+  $('#grpGrid').innerHTML = [1, 2, 3, 4].map(g => { const ms = groupMembers(g).map(numOf);
+    return `<button class="grp-btn ${myG === g ? 'on' : ''}" data-g="${g}" style="--gc:${GCOL[g]}"><b>${gName(g)}</b><span>${ms.length ? ms.map(n => n + '번').join(' · ') : '아직 아무도 없어요'}</span></button>`; }).join('');
+}
+$('#grpGrid').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b || !db) return; myG = +b.dataset.g; R(`members/${K(me)}`).set({g:myG, at:TS()}); setChip(); stuKey = null; route(); });
+function setChip(){ const c = $('#meChip'); c.hidden = me == null; c.textContent = me == null ? '' : `${me}번${myG ? ' · ' + gName(myG) : ''}`; c.style.setProperty('--gc', myG ? GCOL[myG] : 'var(--gold)'); $('#groupBtn').hidden = me == null || !myG; $('#logoutBtn').hidden = me == null; }
+let connOff = null;
+function login(n){
+  me = n; store.set('ig_num', String(n));
+  if (db) {
+    if (connOff) connOff();
+    const cr = db.ref('.info/connected'); const cb = s => { if (s.val() && me != null) { const p = R(`presence/${K(me)}`); p.onDisconnect().remove(); p.set(true); } };
+    cr.on('value', cb); connOff = () => cr.off('value', cb);
+  }
+  const v = MEMBERS[K(n)]; myG = v && v.g ? v.g : null;
+  setChip(); stuKey = null; route();
+}
+$('#logoutBtn').onclick = async () => {
+  if (!(await ask('번호 선택 화면으로 돌아갈까요?'))) return;
+  if (db && me != null) R(`presence/${K(me)}`).remove();
+  if (connOff) connOff(); connOff = null; me = null; myG = null; store.del('ig_num'); setChip(); stuKey = null; route();
+};
+$('#groupBtn').onclick = () => { myG = null; setChip(); show('group'); renderGroupGrid(); };
+
+let stuKey = null, qTab = 'all';
+function route(){
+  if (adminOn) return;
+  if (me == null) { renderNumGrid(); show('login'); return; }
+  if (!myG) { show('group'); renderGroupGrid(); return; }
+  show('stu'); renderStu();
+}
+function renderStu(){
+  const ph = C.phase || 'wait', b = $('#stuBody'), G = gameOf(ph);
+  const key = ph + '|' + (G ? stageOf() : ph === 'how' ? (C.step || 0) : '');
+  if (G) { if (stuKey !== key) { b.innerHTML = gameStuShell(G); stuKey = key; } paintStu(G); tick(); return; }
+  if (ph === 'wrap') { if (stuKey !== key) { b.innerHTML = wrapStuHTML(); stuKey = key; } const sb = $('#stuBoard'); if (sb) sb.innerHTML = boardHTML(); return; }
+  if (stuKey === key) return; stuKey = key;
+  if (ph === 'wait') b.innerHTML = `<div class="card look"><div class="ic">🕵️</div><h2>곧 시작해요</h2><p>${me}번 · ${gName(myG)}으로 들어왔어요. 화면을 켜 두고 기다려요.</p></div>`;
+  else if (ph === 'goal') b.innerHTML = goalHTML();
+  else if (ph === 'how') b.innerHTML = `<div class="act-head"><span class="act-no">게임 방법</span><span class="act-title">추론 게임 도전하기</span></div>` + howHTML(C.step);
+}
+function gameHead(G, timer){
+  const st = stageOf();
+  return `<div class="act-head"><span class="act-no">${G.no}</span><span class="act-title">&lt;${esc(G.title)}&gt;</span>
+    <div class="stage-pills">${STAGES.map(([k, t]) => `<span class="${k === st ? 'on' : ''}">${t}</span>`).join('')}</div>
+    ${timer && st !== 'reveal' ? `<span style="margin-left:auto" class="timer" id="${timer}"><small>${st === 'ask' ? '질문 시간' : '추론 시간'}</small><span>–</span></span>` : ''}</div>`;
+}
+function gameStuShell(G){
+  const st = stageOf();
+  let h = gameHead(G, 'sTimer');
+  if (st === 'reveal') {
+    h += truthCard(G) + `<details class="card"><summary style="cursor:pointer;font-weight:700">📖 이야기 다시 보기</summary><div class="mt">${storyCard(G)}</div></details>
+      <div class="card"><div class="card-title">📝 모둠별 추론 결과</div><div class="gboards" id="guessAll"></div></div>
+      <div class="card"><div class="card-title">🏅 모둠 점수판</div><div id="stuBoard"></div></div>`;
+    return h;
+  }
+  h += storyCard(G);
+  h += `<div class="game-grid"><div>`;
+  if (st === 'ask') {
+    h += `<div class="card"><div class="card-title">🙋 질문 보내기</div><p class="tiny">선생님이 <b>예 / 아니요</b>로 대답할 수 있게 질문해요. 말로 질문해도 좋아요!</p>
+      <div class="chips">${G.subj.map(s => `<button class="chip" data-ins="${esc(s)} ">${esc(s)}</button>`).join('')}</div>
+      <div class="qin"><input class="inp" id="qIn" maxlength="60" placeholder="예) 남자는 평소에 책을 좋아하나요?" autocomplete="off"><button class="btn btn-plum" id="qSend">보내기</button></div>
+      <div class="chips">${ENDS.map(s => `<button class="chip end" data-end="${esc(s)}">…${esc(s)}</button>`).join('')}<button class="chip" data-clr="1">↺ 지우기</button></div>
+      <p class="tiny" id="pendInfo"></p></div>`;
+  } else {
+    h += `<div class="card"><div class="card-title">📝 ${gName(myG)}의 추론 — 이야기의 전말은?</div>
+      <p class="tiny mb">모은 단서를 연결해 <b>누가, 무엇 때문에, 어떻게</b> 되었는지 써요. 모둠 친구 누구나 함께 고칠 수 있어요.</p>
+      <textarea class="ta" id="gT" maxlength="300" placeholder="예) 남자는 ○○ 때문에 … 그래서 …"></textarea>
+      <div class="row mt" style="justify-content:space-between"><span class="tiny" id="gStat"></span><button class="btn btn-plum" id="gDone">✅ 우리 모둠 추론 완성!</button></div></div>`;
+  }
+  h += `<div class="card"><div class="card-title">🔑 지금까지 모은 단서</div><div id="clueBox"></div></div></div>
+    <div><div class="card"><div class="card-title">❓ 질문 게시판</div><div id="qcBox" class="mb"></div>
+      <div class="tabs"><button class="tab" data-qtab="all">전체</button><button class="tab" data-qtab="mine">우리 모둠</button><button class="tab" data-qtab="yes">⭕ 예 만</button></div>
+      <div class="qlist" id="qBox"></div></div></div></div>`;
+  return h;
+}
+function paintStu(G){
+  const st = stageOf(), sid = G.sid;
+  const hb = $('#hintBox'); if (hb) { const want = hintsOf(sid); if (hb.children.length !== want) hb.innerHTML = hintsHTML(G); }
+  if (st === 'reveal') { $('#guessAll').innerHTML = guessCards(sid, false); $('#stuBoard').innerHTML = boardHTML(); return; }
+  $('#clueBox').innerHTML = clueHTML(sid);
+  $('#qcBox').innerHTML = qCountHTML(sid);
+  $$('[data-qtab]').forEach(t => t.classList.toggle('on', t.dataset.qtab === qTab));
+  let l = qList(sid).reverse();
+  if (qTab === 'mine') l = l.filter(q => q.g === myG); else if (qTab === 'yes') l = l.filter(q => q.a === 'Y' || q.a === 'H');
+  $('#qBox').innerHTML = l.map(q => qItem(q, {mineG: myG})).join('') || '<p class="tiny">아직 질문이 없어요. 첫 질문을 보내 볼까요?</p>';
+  if (st === 'ask') { const p = myPending(sid); $('#pendInfo').textContent = p >= MAXPEND ? `⏳ 대답을 기다리는 질문이 ${p}개예요. 선생님이 대답하면 또 보낼 수 있어요.` : p ? `⏳ 대답을 기다리는 내 질문 ${p}개` : ''; $('#qSend').disabled = p >= MAXPEND; }
+  if (st === 'guess') {
+    const d = (GU[sid] || {})[GK(myG)] || {}, ta = $('#gT');
+    if (ta && document.activeElement !== ta && ta.value !== (d.t || '')) ta.value = d.t || '';
+    $('#gStat').innerHTML = d.done ? '<span class="done-tag">✅ 완성했어요 (고치면 다시 눌러요)</span>' : d.by ? `✏️ ${d.by}번이 마지막으로 썼어요` : '';
+    $('#gDone').textContent = d.done ? '✅ 완성! (다시 저장)' : '✅ 우리 모둠 추론 완성!';
+  }
+}
+const myPending = sid => qList(sid).filter(q => q.n === me && !q.a).length;
+function guessCards(sid, admin){
+  return [1,2,3,4].map(g => { const d = (GU[sid] || {})[GK(g)] || {}, j = (JD[sid] || {})[GK(g)];
+    return `<div class="gb" style="--gc:${GCOL[g]}"><h4><span>${gName(g)}</span>${d.done ? '<span class="done-tag">완성</span>' : d.t ? '<span class="tiny">쓰는 중…</span>' : ''}</h4>
+      <div class="gt ${d.t ? '' : 'empty'}">${d.t ? esc(d.t) : '아직 쓴 내용이 없어요'}</div>
+      ${admin ? `<div class="jbtns">${JUDGE.map(([v, t]) => `<button class="jbtn ${j === v ? 'on' : ''}" data-jg="${g}" data-jv="${v}">${t}</button>`).join('')}</div>`
+        : (j != null ? `<div class="mt"><span class="jres pop">${JLABEL[j]}</span></div>` : '')}</div>`; }).join('');
+}
+function sendQ(){
+  const inp = $('#qIn'), G = gameOf(C.phase); if (!inp || !G || !db) return;
+  const t = inp.value.trim().replace(/\s+/g, ' ');
+  if (t.length < 4) { toast('질문을 조금 더 자세히 써 볼까요?'); return; }
+  if (myPending(G.sid) >= MAXPEND) { toast('선생님이 대답할 때까지 조금만 기다려요.'); return; }
+  R(`qs/${G.sid}`).push({t: t.slice(0, 60), n: me, g: myG, at: TS()});
+  inp.value = ''; toast('🙋 질문을 보냈어요!');
+}
+$('#stuBody').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t || me == null) return; const d = t.dataset;
+  if (d.ins != null) { const i = $('#qIn'); i.value = d.ins; i.focus(); return; }
+  if (d.end != null) { const i = $('#qIn'); i.value = i.value.replace(/\s+$/, '') + (i.value.trim() ? ' ' : '') + d.end; i.focus(); return; }
+  if (d.clr) { $('#qIn').value = ''; return; }
+  if (t.id === 'qSend') { sendQ(); return; }
+  if (d.qtab) { qTab = d.qtab; const G = gameOf(C.phase); if (G) paintStu(G); return; }
+  if (t.id === 'gDone') { const G = gameOf(C.phase), v = $('#gT').value.trim(); if (!v) { toast('먼저 추론을 써 주세요.'); return; }
+    R(`guess/${G.sid}/${GK(myG)}`).update({t: v.slice(0, 300), by: me, done: true, at: TS()}); toast('📝 모둠 추론을 완성했어요!'); return; }
+  if (C.phase === 'wrap') {
+    if (d.feel != null) { const f = Object.assign({}, RF[K(me)] || {}), l = arr(f.c).slice(), i = +d.feel, k = l.indexOf(i); if (k >= 0) l.splice(k, 1); else l.push(i); f.c = l; RF[K(me)] = f; R(`refl/${K(me)}/c`).set(l.length ? l : null); t.classList.toggle('on'); }
+    if (d.hard) { R(`refl/${K(me)}/hard`).set(d.hard); RF[K(me)] = Object.assign({}, RF[K(me)], {hard: d.hard}); $$('[data-hard]').forEach(x => x.classList.toggle('on', x === t)); }
+  }
+});
+$('#stuBody').addEventListener('keydown', e => { if (e.target.id === 'qIn' && e.key === 'Enter') { e.preventDefault(); sendQ(); } });
+let gDeb; $('#stuBody').addEventListener('input', e => {
+  if (e.target.id === 'gT') { const G = gameOf(C.phase), v = e.target.value; clearTimeout(gDeb); gDeb = setTimeout(() => R(`guess/${G.sid}/${GK(myG)}`).update({t: v.slice(0, 300) || null, by: me, done: null, at: TS()}), 700); }
+  if (e.target.id === 'feelT') { clearTimeout(gDeb); const v = e.target.value; gDeb = setTimeout(() => R(`refl/${K(me)}/t`).set(v.slice(0, 80) || null), 600); }
+});
+
+function wrapStuHTML(){
+  const f = RF[K(me)] || {}, c = arr(f.c);
+  return `<div class="act-head"><span class="act-no" style="background:var(--navy)">정리</span><span class="act-title">추론 게임을 돌아봐요</span></div>
+    <div class="card"><div class="card-title">🏆 최종 모둠 점수</div><div id="stuBoard"></div></div>
+    <div class="card"><div class="bubble"><b>추론</b>은 이미 알고 있는 정보나 <b>단서</b>를 바탕으로<br>드러나지 않은 내용을 짐작하는 거예요.<br>오늘 우리는 <b>질문</b>으로 단서를 모아 추론했어요!</div></div>
+    <div class="card"><div class="card-title">🤔 가장 어려웠던 이야기는?</div><div class="pick4">${GAMES.map(G => `<button class="fchip ${f.hard === G.sid ? 'on' : ''}" data-hard="${G.sid}" style="text-align:center">${G.no.replace(' 이야기', '')}<br><b>&lt;${esc(G.title)}&gt;</b></button>`).join('')}</div></div>
+    <div class="card"><div class="card-title">✏️ 추론 게임을 하며 느낀 점 (해당하는 것을 모두 눌러요)</div>
+    <div class="feel">${FEELS.map((t, i) => `<button class="fchip ${c.includes(i) ? 'on' : ''}" data-feel="${i}">${esc(t)}</button>`).join('')}</div>
+    <input class="inp mt" id="feelT" maxlength="80" placeholder="✏️ 가장 좋았던 질문이나 더 하고 싶은 말 (선택)" value="${esc(f.t || '')}"></div>`;
+}
+
+/* 타이머 */
+const curDur = () => DURS[stageOf()] || DURS.ask;
+function timerLeft(){ const t = C.timer || {}; if (t.running) return t.endAt - now(); return t.left != null ? t.left : curDur(); }
+function fmt(ms){ const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function tick(){ const l = timerLeft(); $$('#sTimer,#aTimer').forEach(t => { const sp = t.querySelector('span'); if (sp) sp.textContent = fmt(l); t.className = 'timer' + (l <= 0 ? ' over' : l <= 60000 ? ' warn' : ''); }); }
+setInterval(tick, 250);
+
+/* ═════ 관리자 ═════ */
+let adminView = null, addG = 0, aqTab = 'pend';
+$('#adminBtn').onclick = () => {
+  if (adminOn) return;
+  openModal(`<h3>🔐 관리자 로그인</h3><input type="password" class="inp" id="pwIn" inputmode="numeric" style="text-align:center" placeholder="비밀번호"><div class="err" id="pwErr"></div><div class="next-row"><button class="btn btn-ghost" id="pwNo">취소</button><button class="btn btn-navy" id="pwOk">들어가기</button></div>`);
+  const go = () => { if ($('#pwIn').value === ADMIN_PW) { closeModal(); adminOn = true; adminView = null; show('admin'); renderAdmin(); } else $('#pwErr').textContent = '비밀번호가 틀렸어요.'; };
+  $('#pwOk').onclick = go; $('#pwNo').onclick = closeModal; $('#pwIn').onkeydown = e => { if (e.key === 'Enter') go(); }; setTimeout(() => $('#pwIn').focus(), 50);
+};
+$('#adminExit').onclick = () => { adminOn = false; setPresent(false); stuKey = null; route(); };
+function setPresent(on){ document.body.classList.toggle('present', on); $('#presentOff').hidden = !on; }
+$('#presentBtn').onclick = () => setPresent(true);
+$('#presentOff').onclick = () => setPresent(false);
+async function setPhase(p){
+  if (!db) return; const upd = {phase: p};
+  const G = gameOf(p);
+  if (G && C.phase !== p) { const st = (C.stage && C.stage[p]) || 'ask'; upd.timer = {running:false, left: DURS[st] || DURS.ask}; }
+  if (p === 'how' && C.phase !== 'how') upd.step = 0;
+  await R('control').update(upd);
+}
+function setStage(st){ if (!db) return; R('control').update({[`stage/${C.phase}`]: st, timer: {running:false, left: DURS[st] || DURS.ask}}); }
+$('#phaseBar').addEventListener('click', e => { const b = e.target.closest('[data-ph]'); if (b) setPhase(b.dataset.ph); });
+function nextBtnHTML(){
+  const ph = C.phase || 'wait', idx = PHASES.findIndex(x => x[0] === ph);
+  return idx < PHASES.length - 1 ? `<button class="btn btn-navy btn-lg" data-ph="${PHASES[idx + 1][0]}">다음 : ${PHASES[idx + 1][2]} →</button>` : '';
+}
+function renderAdmin(){
+  if (!adminOn) return;
+  const ph = C.phase || 'wait', G = gameOf(ph);
+  $('#phaseBar').innerHTML = PHASES.map(([k, ic, t]) => `<button class="ph-btn ${ph === k ? 'on' : ''}" data-ph="${k}"><span class="ic">${ic}</span>${t}</button>`).join('');
+  $('#memRow').innerHTML = [1, 2, 3, 4].map(g => { const ns = groupMembers(g);
+    return `<div class="mem" style="--gc:${GCOL[g]}"><b>${gName(g)}</b> <span class="tiny">${ns.length}명</span><div class="ns">${ns.map(k => `<span class="${PRES[k] ? 'on' : ''}">${numOf(k)}번</span>`).join('') || '<span>—</span>'}</div></div>`; }).join('');
+  const body = $('#adminBody');
+  const key = ph + '|' + (G ? stageOf() + '|' + hintsOf(ph) : ph === 'how' ? (C.step || 0) : '');
+  if (G) { if (adminView !== key) { const keep = $('#aqIn') ? $('#aqIn').value : ''; body.innerHTML = gameAdminShell(G); if ($('#aqIn')) $('#aqIn').value = keep; adminView = key; } paintAdmin(G); tick(); return; }
+  if (ph === 'wrap') { body.innerHTML = wrapAdminHTML(); adminView = key; return; }
+  if (adminView === key) return; adminView = key;
+  if (ph === 'goal') body.innerHTML = goalHTML() + `<div class="next-row">${nextBtnHTML()}</div>`;
+  else if (ph === 'how') { const s = C.step || 0;
+    body.innerHTML = howHTML(s) + `<div class="row" style="justify-content:center"><button class="btn btn-ghost" data-step="-1" ${s === 0 ? 'disabled' : ''}>← 이전</button><span class="tiny">${s + 1} / ${HOWSTEPS.length}</span><button class="btn btn-plum" data-step="1" ${s >= HOWSTEPS.length - 1 ? 'disabled' : ''}>다음 →</button></div><div class="next-row">${nextBtnHTML()}</div>`; }
+  else body.innerHTML = `<div class="card center"><p style="line-height:1.8">학생들이 번호와 모둠을 고르고 들어오면 위에 표시돼요.<br>준비되면 <b>🎯 공부할 내용</b>부터 차례로 진행하세요.<br><span class="tiny">게임 중에는 ‘📺 전자칠판 크게 보기’를 누르면 진행 메뉴가 숨겨져요.</span></p><div class="next-row" style="justify-content:center">${nextBtnHTML()}</div></div>`;
+}
+function gameAdminShell(G){
+  const st = stageOf(), n = hintsOf(G.sid);
+  let h = gameHead(G, 'aTimer');
+  h += `<div class="card hide-present"><div class="ctl"><span class="lbl">진행 단계</span>${STAGES.map(([k, t]) => `<button class="seg ${k === st ? 'on' : ''}" data-stage="${k}">${t}</button>`).join('')}
+      <span class="lbl" style="margin-left:10px">힌트</span><button class="btn btn-ghost btn-sm" data-hint="-1" ${n === 0 ? 'disabled' : ''}>−</button><b>${n} / ${G.hints.length}</b><button class="btn btn-gold btn-sm" data-hint="1" ${n >= G.hints.length ? 'disabled' : ''}>💡 힌트 공개</button></div>
+    ${st !== 'reveal' ? `<div class="ctl mt"><span class="lbl">타이머</span><button class="btn btn-teal btn-sm" data-tm="start">▶ 시작</button><button class="btn btn-ghost btn-sm" data-tm="pause">⏸ 멈춤</button><button class="btn btn-ghost btn-sm" data-tm="reset">↺ ${curDur() / 60000}분으로</button><button class="btn btn-ghost btn-sm" data-tm="plus">+1분</button><button class="btn btn-ghost btn-sm" data-tm="minus">−1분</button></div>` : ''}
+    <details class="mt"><summary class="tiny" style="cursor:pointer">🔒 선생님만 보기: 사건의 전말 미리 보기</summary><div class="tiny mt" style="line-height:1.7;color:var(--fg)">${G.truth.replace(/<br>/g, ' ')}<br>💡 힌트: ${G.hints.map((x, i) => `${i + 1}) ${esc(x)}`).join(' ')}</div></details></div>`;
+  if (st === 'reveal') {
+    h += truthCard(G) + `<div class="card"><div class="card-title">📝 모둠별 추론 — 점수를 매겨 주세요</div><div class="gboards" id="aGuess"></div></div>
+      <div class="card"><div class="card-title">🏅 모둠 점수판</div><div id="aBoard"></div><div class="next-row">${nextBtnHTML()}</div></div>`;
+    return h;
+  }
+  h += storyCard(G, true);
+  h += `<div class="game-grid"><div>
+    <div class="card"><div class="card-title">❓ 질문 게시판 <span class="tiny">— 버튼을 눌러 대답해요 · ⭐핵심 질문은 +1점</span></div>
+      <div id="aqc" class="mb"></div>
+      <div class="tabs"><button class="tab" data-aqtab="pend">⏳ 대답할 질문</button><button class="tab" data-aqtab="all">전체</button></div>
+      <div class="qlist" id="aqBox"></div>
+      <div class="hide-present mt"><p class="tiny mb">🗣️ 말로 한 질문 받아 적기 (모둠 고르고 입력)</p><div class="addq">${[1,2,3,4,0].map(g => `<button class="gsel ${addG === g ? 'on' : ''}" style="--gc:${GCOL[g]}" data-addg="${g}">${g ? g + '모둠' : '선생님'}</button>`).join('')}
+        <input class="inp" id="aqIn" maxlength="60" placeholder="질문 내용" autocomplete="off"><button class="btn btn-plum btn-sm" id="aqAdd">추가</button></div></div></div></div>
+    <div>${st === 'guess' ? `<div class="card"><div class="card-title">📝 모둠별 추론 (실시간)</div><div class="gboards" id="aGuess" style="grid-template-columns:minmax(0,1fr)"></div></div>` : ''}
+    <div class="card"><div class="card-title">🔑 모은 단서</div><div id="aClue"></div></div>
+    <div class="next-row">${st === 'ask' ? '<button class="btn btn-plum btn-lg" data-stage="guess">📝 추론 쓰기로 →</button>' : '<button class="btn btn-red btn-lg" data-stage="reveal">🔓 사건의 전말 공개 →</button>'}</div></div></div>`;
+  return h;
+}
+function paintAdmin(G){
+  const st = stageOf(), sid = G.sid;
+  const hb = $('#hintBox'); if (hb) { const want = hintsOf(sid); if (hb.children.length !== want) hb.innerHTML = hintsHTML(G); }
+  if ($('#aGuess')) $('#aGuess').innerHTML = guessCards(sid, st === 'reveal');
+  if ($('#aBoard')) $('#aBoard').innerHTML = boardHTML();
+  if (st === 'reveal') return;
+  $('#aClue').innerHTML = clueHTML(sid);
+  $('#aqc').innerHTML = qCountHTML(sid);
+  $$('[data-aqtab]').forEach(t => t.classList.toggle('on', t.dataset.aqtab === aqTab));
+  const all = qList(sid), pend = all.filter(q => !q.a);
+  $('[data-aqtab="pend"]').textContent = `⏳ 대답할 질문 ${pend.length}`;
+  $('[data-aqtab="all"]').textContent = `전체 ${all.length}`;
+  const l = aqTab === 'pend' ? pend : all.slice().reverse();
+  $('#aqBox').innerHTML = l.map(q => qItem(q, {admin: true})).join('') || `<p class="tiny">${aqTab === 'pend' ? '대답할 질문이 없어요.' : '아직 질문이 없어요.'}</p>`;
+}
+function wrapAdminHTML(){
+  const cnt = FEELS.map(() => 0), hard = {}; let n = 0; const texts = [];
+  Object.entries(RF).forEach(([k, f]) => { if (!f) return; const c = arr(f.c); if (c.length || f.t || f.hard) n++; c.forEach(i => { if (cnt[i] != null) cnt[i]++; }); if (f.hard) hard[f.hard] = (hard[f.hard] || 0) + 1; if (f.t) texts.push([numOf(k), f.t]); });
+  const max = Math.max(1, ...cnt), hmax = Math.max(1, ...Object.values(hard));
+  return `<div class="card"><div class="card-title">🏆 최종 모둠 점수</div>${boardHTML()}</div>
+    <div class="card"><div class="bubble"><b>추론</b>은 이미 알고 있는 정보나 <b>단서</b>를 바탕으로<br>드러나지 않은 내용을 짐작하는 거예요.<br>오늘 우리는 <b>질문</b>으로 단서를 모아 추론했어요!</div></div>
+    <div class="card"><div class="card-title">🤔 가장 어려웠던 이야기 <span class="tiny">(응답 ${n}명)</span></div>${GAMES.map(G => `<div class="trow"><span>${G.no} &lt;${esc(G.title)}&gt;</span><div class="bar"><i style="width:${(hard[G.sid] || 0) / hmax * 100}%"></i></div><b>${hard[G.sid] || 0}</b></div>`).join('')}</div>
+    <div class="card"><div class="card-title">✏️ 추론 게임을 하며 느낀 점</div>
+    ${FEELS.map((t, i) => `<div class="trow"><span>${esc(t)}</span><div class="bar"><i style="width:${cnt[i] / max * 100}%"></i></div><b>${cnt[i]}</b></div>`).join('')}
+    ${texts.length ? `<div class="card-title mt">더 하고 싶은 말</div>${texts.sort((a, b) => a[0] - b[0]).map(([k, t]) => `<p style="line-height:1.7"><b>${k}번</b> ${esc(t)}</p>`).join('')}` : ''}</div>`;
+}
+function addTeacherQ(){
+  const i = $('#aqIn'), G = gameOf(C.phase); if (!i || !G) return; const t = i.value.trim(); if (!t) return;
+  R(`qs/${G.sid}`).push({t: t.slice(0, 60), n: 0, g: addG, at: TS()}); i.value = ''; i.focus();
+}
+$('#adminBody').addEventListener('keydown', e => { if (e.target.id === 'aqIn' && e.key === 'Enter') { e.preventDefault(); addTeacherQ(); } });
+$('#adminBody').addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t || !db) return; const d = t.dataset, G = gameOf(C.phase);
+  if (d.ph) { setPhase(d.ph); return; }
+  if (d.step) { R('control/step').set(Math.max(0, Math.min(HOWSTEPS.length - 1, (C.step || 0) + +d.step))); return; }
+  if (d.stage) { if (d.stage === 'reveal' && stageOf() !== 'reveal' && !(await ask('사건의 전말을 모든 화면에 공개할까요?', {ok:'🔓 공개'}))) return; setStage(d.stage); return; }
+  if (d.hint && G) { R(`control/hints/${G.sid}`).set(Math.max(0, Math.min(G.hints.length, hintsOf(G.sid) + +d.hint))); return; }
+  if (d.qa && G) { const q = (QS[G.sid] || {})[d.qid]; R(`qs/${G.sid}/${d.qid}/a`).set(q && q.a === d.qa ? null : d.qa); return; }
+  if (d.qkey && G) { const q = (QS[G.sid] || {})[d.qkey]; R(`qs/${G.sid}/${d.qkey}/key`).set(q && q.key ? null : true); return; }
+  if (d.qdel && G) { if (await ask('이 질문을 지울까요?', {ok:'지우기', danger:true})) R(`qs/${G.sid}/${d.qdel}`).remove(); return; }
+  if (d.aqtab) { aqTab = d.aqtab; if (G) paintAdmin(G); return; }
+  if (d.addg != null) { addG = +d.addg; $$('[data-addg]').forEach(b => b.classList.toggle('on', b === t)); $('#aqIn').focus(); return; }
+  if (t.id === 'aqAdd') { addTeacherQ(); return; }
+  if (d.jg && G) { const cur = (JD[G.sid] || {})[GK(+d.jg)]; R(`judge/${G.sid}/${GK(+d.jg)}`).set(cur === +d.jv ? null : +d.jv); return; }
+  if (d.tm) { const tm = C.timer || {left: curDur()}, left = timerLeft();
+    const v = {start:{running:true, endAt:now() + Math.max(left, 1000)}, pause:{running:false, left:Math.max(0, left)}, reset:{running:false, left:curDur()},
+      plus: tm.running ? {running:true, endAt:Math.max(tm.endAt, now()) + 60000} : {running:false, left:Math.max(0, left) + 60000},
+      minus: tm.running ? {running:true, endAt:tm.endAt - 60000} : {running:false, left:Math.max(0, left - 60000)}}[d.tm];
+    R('control/timer').set(v); }
+});
+$('#scr-admin').addEventListener('click', async e => {
+  const b = e.target.closest('[data-reset]'); if (!b || !db) return; const k = b.dataset.reset;
+  const msg = {qs:'모든 이야기의 질문을 지울까요?', guess:'모든 모둠의 추론과 점수를 지울까요?', members:'학생들의 모둠 선택을 지울까요?', all:'모든 기록과 진행 단계를 지울까요?'}[k];
+  if (!(await ask(msg, {ok:'지우기', danger:true}))) return;
+  if (k === 'qs') await R('qs').remove();
+  if (k === 'guess') await Promise.all([R('guess').remove(), R('judge').remove()]);
+  if (k === 'members') await R('members').remove();
+  if (k === 'all') await Promise.all(['qs','guess','judge','members','refl','control'].map(p => R(p).remove()));
+  toast('🧹 지웠어요');
+});
+
+/* ═════ 시작 ═════ */
+function refresh(){ if (adminOn) renderAdmin(); else if (me != null && myG && curScreen === 'stu') renderStu(); }
+(function boot(){
+  renderNumGrid();
+  if (!db) { $('#netWarn').hidden = false; return; }
+  db.ref('.info/serverTimeOffset').on('value', s => { serverOffset = s.val() || 0; });
+  let connT = setTimeout(() => $('#netWarn').hidden = false, 8000);
+  db.ref('.info/connected').on('value', s => { clearTimeout(connT); if (s.val()) $('#netWarn').hidden = true; else connT = setTimeout(() => $('#netWarn').hidden = false, 8000); });
+  R('presence').on('value', s => { PRES = s.val() || {}; if (curScreen === 'login') renderNumGrid(); if (adminOn) renderAdmin(); });
+  let pendingLogin = parseInt(store.get('ig_num') || '', 10);
+  R('members').on('value', s => {
+    MEMBERS = s.val() || {};
+    if (pendingLogin >= 1 && pendingLogin <= N) { const n = pendingLogin; pendingLogin = 0; login(n); return; }
+    if (me != null) { const v = MEMBERS[K(me)], g = v && v.g ? v.g : null; if (g !== myG && curScreen !== 'group') { myG = g; setChip(); stuKey = null; route(); } }
+    if (curScreen === 'group') renderGroupGrid();
+    if (adminOn) renderAdmin();
+  });
+  R('qs').on('value', s => { QS = s.val() || {}; refresh(); });
+  R('guess').on('value', s => { GU = s.val() || {}; refresh(); });
+  R('judge').on('value', s => { JD = s.val() || {}; refresh(); });
+  R('refl').on('value', s => { RF = s.val() || {}; if (adminOn && C.phase === 'wrap') { adminView = null; renderAdmin(); } });
+  R('control').on('value', s => { const prev = C.phase; C = s.val() || {}; if (prev !== C.phase) { adminView = null; stuKey = null; } if (adminOn) renderAdmin(); else route(); });
+  if (!(pendingLogin >= 1 && pendingLogin <= N)) route();
+})();
+</script>
+</body>
+</html>
