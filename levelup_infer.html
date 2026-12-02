@@ -264,6 +264,25 @@ body.present .story .txt{font-size:clamp(1.4rem,3vw,2.3rem)}
 .pd .s{font-family:'Black Han Sans',sans-serif;font-size:2.2rem}
 #phaseBar{grid-template-columns:repeat(12,minmax(0,1fr))}
 @media(max-width:1000px){#phaseBar{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.bot-btn{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:150;border:none;border-radius:999px;
+  background:linear-gradient(135deg,#5B2A6E,#8E4B9E);color:#fff;padding:12px 18px 12px 14px;font-family:'Black Han Sans','Gowun Batang',sans-serif;font-size:1.05rem;
+  display:flex;align-items:center;gap:8px;box-shadow:0 6px 18px rgba(91,42,110,.4)}
+.bot-btn .face{width:38px;height:38px;border-radius:50%;background:#FFE6FA;display:grid;place-items:center;font-size:1.4rem;animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.bot-panel{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(84px,calc(env(safe-area-inset-bottom,0px) + 84px));z-index:151;width:min(540px,calc(100vw - 32px));max-height:calc(100vh - 120px);overflow:auto;
+  background:var(--card);border:2px solid #8E4B9E;border-radius:20px;box-shadow:0 12px 40px rgba(0,0,0,.28);padding:14px}
+.bot-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.bot-head .face{width:42px;height:42px;border-radius:50%;background:#FFE6FA;display:grid;place-items:center;font-size:1.5rem;flex:none}
+.bot-head b{font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:1.2rem;color:#8E4B9E}
+.bot-head .x{margin-left:auto;border:none;background:var(--soft);border-radius:10px;width:36px;height:36px;font-size:1.1rem}
+.bmsg{background:var(--soft);border-radius:4px 16px 16px 16px;padding:12px 14px;line-height:1.75;margin-bottom:8px;font-size:1rem}
+.bmsg b{color:#8E4B9E}
+.bmsg .lvp{margin-bottom:6px}
+.bot-opts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.bot-opts button{border:1.5px solid #8E4B9E;background:var(--card);color:#8E4B9E;border-radius:999px;padding:7px 12px;font-size:.86rem;font-weight:700}
+.bot-opts button.on{background:#8E4B9E;color:#fff}
+@media(max-width:520px){.bot-btn .lbl{display:none}.bot-btn{padding:10px}}
+body.present .bot-btn{opacity:.55}
 .crown{font-size:2.4rem;display:block}
 </style>
 </head>
@@ -306,6 +325,8 @@ body.present .story .txt{font-size:clamp(1.4rem,3vw,2.3rem)}
       <button class="btn btn-ghost btn-sm" data-reset="members">모둠 선택 초기화</button><button class="btn btn-red btn-sm" data-reset="all">🗑 전체 초기화</button></div></div>
 </div></section>
 
+<button class="bot-btn" id="botBtn" hidden aria-label="추론봇 열기"><span class="face">🤖</span><span class="lbl">추론봇</span></button>
+<div class="bot-panel" id="botPanel" hidden></div>
 <div class="modal" id="modal" hidden><div class="mbox" id="mbox"></div></div>
 <div class="toast" id="toast"></div>
 
@@ -324,6 +345,12 @@ const firebaseConfig = {
 const ROOT = 'classroom/levelup_infer', ADMIN_PW = '126758', N = 15, TESTER = 99, HELPMAX = 3, RTIME = 4 * 60000;
 const GCOL = ['#8A8478', '#E74C3C', '#2D7A6B', '#7C3AED', '#B5933A'];
 const PTS = {1:10, 2:30, 3:50};
+const LVTYPE = {1:'참조추론', 2:'교량추론', 3:'정교화 추론'};
+const LVINFO = {
+  1:'레벨1은 <b>‘참조추론’</b> 문제입니다. 대명사 해소를 위한 추론으로, 학생들이 <b>대명사를 정확하게 이해</b>하고 있는지를 확인하는 단계입니다.',
+  2:'레벨2는 <b>‘교량추론’</b> 문제입니다. 글에 드러난 정보를 바탕으로 문맥 속에서 추론해 보는 문제로, <b>글 속에 드러난 정보를 종합</b>해서 정답을 추론해야 합니다.',
+  3:'레벨3은 <b>‘정교화 추론’</b> 문제입니다. 글 속에 암시된 내용을 배경지식으로 넓혀서 해석하는 추론으로 <b>배경지식, 사전지식, 경험</b>을 바탕으로 글에 쓰이지 않은 정보까지 확장해 의미를 풍부하게 해석해야 하는 추론입니다.'
+};
 /* 수업 PPT 그대로 · qp/ap = PPT(PDF) 쪽 번호 */
 const ROUNDS = [
   {lv:1, pg:'교과서 212쪽', q:'교과서 212쪽, 18번째 줄의\n<em>‘이 책’</em>은 어떤 책을 가리키나요?\n이 책의 제목을 글에서 찾아 쓰세요.', a:'마이크로그라피아'},
@@ -390,7 +417,7 @@ function score(g){ return ROUNDS.reduce((s, r) => s + (markOf(g, r.key) === true
 function ticketsHTML(g){ const u = helpUsed(g); return `<span class="tickets" title="도움권 ${HELPMAX - u}장 남음">${Array.from({length:HELPMAX}, (_, i) => `<i class="${i < u ? 'used' : ''}">🎫</i>`).join('')}</span>`; }
 
 /* ═════ 공통 그리기 ═════ */
-const lvPill = r => `<span class="lvp l${r.lv}">레벨 ${r.lv} · ${PTS[r.lv]}점</span>`;
+const lvPill = r => `<span class="lvp l${r.lv}">레벨 ${r.lv} · ${LVTYPE[r.lv]} · ${PTS[r.lv]}점</span>`;
 function qCard(r){ return `<div class="qbig"><div class="h">[레벨 ${r.lv}] ${r.n}라운드 문제</div><div class="t">${qText(r)}</div>${r.pg ? `<span class="pg">📖 ${esc(r.pg)}</span>` : ''}</div>`; }
 function aCard(r){ return `<div class="abig pop"><div class="h">[레벨 ${r.lv}] ${r.n}라운드 ${r.lv === 3 ? '예시 답' : '정답'}</div><div class="t">${esc(r.a)}</div>${r.lv === 3 ? '<p class="tiny mt">레벨 3은 정답이 하나가 아니에요. 글의 내용과 알맞은 근거로 추론했다면 정답!</p>' : ''}</div>`; }
 function boardHTML(){
@@ -641,6 +668,28 @@ async function drawSlide(){
   if (renderTask) try { renderTask.cancel(); } catch (e) {}
   renderTask = page.render({canvasContext: cv.getContext('2d'), viewport: vp}); try { await renderTask.promise; } catch (e) {}
 }
+
+/* ═════ 추론봇 ═════ */
+let botTab = 0;
+function renderBot(){
+  const p = $('#botPanel'); if (p.hidden) return;
+  const r = roundOf(C.phase), cur = r ? r.lv : 0, t = botTab || cur;
+  const lvRounds = lv => ROUNDS.filter(x => x.lv === lv).map(x => x.n).join(', ');
+  const card = lv => `<div class="bmsg"><span class="lvp l${lv}">레벨 ${lv} · ${LVTYPE[lv]} · ${lvRounds(lv)}라운드</span><br>${LVINFO[lv]}</div>`;
+  p.innerHTML = `<div class="bot-head"><span class="face">🤖</span><div><b>추론봇</b><div class="tiny">레벨마다 어떤 추론인지 알려 줘요</div></div><button class="x" id="botX" aria-label="닫기">✕</button></div>
+    <div class="bot-opts">${[1,2,3].map(lv => `<button data-bt="${lv}" class="${t === lv ? 'on' : ''}">레벨${lv} ${LVTYPE[lv]}</button>`).join('')}<button data-bt="all" class="${t === 'all' ? 'on' : ''}">📚 한눈에 보기</button></div>
+    ${r && t !== 'all' && t === cur ? `<div class="bmsg">🙋 지금 <b>${r.n}라운드</b>는 <b>레벨 ${cur} ‘${LVTYPE[cur]}’</b> 문제예요!</div>` : ''}
+    ${t === 'all' || !t ? [1,2,3].map(card).join('') : card(t)}`;
+}
+$('#botBtn').onclick = () => { const p = $('#botPanel'); p.hidden = !p.hidden; if (!p.hidden) botTab = 0; renderBot(); };
+$('#botPanel').addEventListener('click', e => {
+  if (e.target.closest('#botX')) { $('#botPanel').hidden = true; $('#botPanel').innerHTML = ''; return; }
+  const b = e.target.closest('[data-bt]'); if (b) { botTab = b.dataset.bt === 'all' ? 'all' : +b.dataset.bt; renderBot(); }
+});
+let botPh = null;
+function syncBot(){ const on = adminOn || me != null; $('#botBtn').hidden = !on; if (!on) { $('#botPanel').hidden = true; $('#botPanel').innerHTML = ''; }
+  if (C.phase !== botPh) { botPh = C.phase; botTab = 0; renderBot(); } }
+setInterval(syncBot, 500);
 
 /* ═════ 시작 ═════ */
 function refresh(){ if (adminOn) renderAdmin(); else if (me != null && myG && curScreen === 'stu') renderStu(); }
