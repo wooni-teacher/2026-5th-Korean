@@ -55,6 +55,7 @@ input,textarea{font-family:inherit;color:var(--fg)}
 @media(max-width:560px){.num-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .num-btn{border-radius:18px;border:2.5px solid var(--border);background:var(--card);color:var(--ink);padding:16px 0 12px;font-family:'Black Han Sans','Gowun Batang',sans-serif;font-size:2.1rem;position:relative;line-height:1}
 .num-btn small{display:block;font-family:'Gowun Dodum',sans-serif;font-size:.72rem;color:var(--muted);margin-top:6px}
+.num-btn.tester{grid-column:1/-1;font-size:1.15rem;padding:12px 0;border-style:dashed;color:var(--muted)}
 .num-btn .dot{position:absolute;top:9px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--ok)}
 .grp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .grp-btn{border-radius:18px;border:3px solid var(--gc);background:var(--card);padding:22px 12px;text-align:center}
@@ -312,6 +313,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const K = n => 'n' + String(n).padStart(2, '0');
 const GK = g => 'g' + g;
 const numOf = k => parseInt(String(k).slice(1), 10);
+const TESTER = 99, L = n => n === TESTER ? '🧪테스터' : n + '번';
+const okNum = n => (n >= 1 && n <= N) || n === TESTER;
 const arr = v => Array.isArray(v) ? v.filter(x => x != null) : (v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map(k => v[k]).filter(x => x != null) : []);
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}}};
 let toastT; function toast(m, ms = 2400){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
@@ -354,7 +357,7 @@ function clueHTML(sid){
   return `<div class="clues">${cl.map(q => `<div class="clue ${q.a === 'H' ? 'H' : ''}">${q.key ? '⭐ ' : ''}${esc(q.t)}<b>${q.a ? ANS[q.a] : ''}</b></div>`).join('')}</div>`;
 }
 function qItem(q, {admin = false, mineG = null} = {}){
-  const who = q.n ? `${q.n}번` : '선생님';
+  const who = q.n ? L(q.n) : '선생님';
   const right = admin
     ? `<div class="abtns">${['Y','N','H','X'].map(a => `<button class="${a}" data-qa="${a}" data-qid="${q.id}" style="${q.a && q.a !== a ? 'opacity:.35' : ''}">${ANS[a]}</button>`).join('')}<button class="ic ${q.key ? 'on' : ''}" data-qkey="${q.id}" title="핵심 질문 (+1점)">⭐</button><button class="ic" data-qdel="${q.id}" title="지우기">🗑</button></div>`
     : `<span class="ans ${q.a || 'P'}">${q.a ? ANS[q.a] : '대답 기다리는 중…'}</span>`;
@@ -388,14 +391,14 @@ function howHTML(step){
 }
 
 /* ═════ 학생 ═════ */
-function renderNumGrid(){ $('#numGrid').innerHTML = Array.from({length:N}, (_, i) => { const n = i + 1; return `<button class="num-btn" data-num="${n}">${PRES[K(n)] ? '<span class="dot"></span>' : ''}${n}<small>번</small></button>`; }).join(''); }
-$('#numGrid').addEventListener('click', async e => { const b = e.target.closest('[data-num]'); if (!b) return; const n = +b.dataset.num; if (await ask(`${n}번이 맞나요?`, {ok:`네, ${n}번이에요`})) login(n); });
+function renderNumGrid(){ $('#numGrid').innerHTML = Array.from({length:N}, (_, i) => { const n = i + 1; return `<button class="num-btn" data-num="${n}">${PRES[K(n)] ? '<span class="dot"></span>' : ''}${n}<small>번</small></button>`; }).join('') + `<button class="num-btn tester" data-num="${TESTER}">🧪 테스터로 들어가기 <small>선생님 시험용 · 학생 번호를 쓰지 않아요</small></button>`; }
+$('#numGrid').addEventListener('click', async e => { const b = e.target.closest('[data-num]'); if (!b) return; const n = +b.dataset.num; if (await ask(n === TESTER ? '테스터 계정으로 들어갈까요?\n(선생님이 학생 화면을 미리 시험해 볼 때 써요)' : `${n}번이 맞나요?`, {ok: n === TESTER ? '테스터로 들어가기' : `네, ${n}번이에요`})) login(n); });
 function renderGroupGrid(){
   $('#grpGrid').innerHTML = [1, 2, 3, 4].map(g => { const ms = groupMembers(g).map(numOf);
-    return `<button class="grp-btn ${myG === g ? 'on' : ''}" data-g="${g}" style="--gc:${GCOL[g]}"><b>${gName(g)}</b><span>${ms.length ? ms.map(n => n + '번').join(' · ') : '아직 아무도 없어요'}</span></button>`; }).join('');
+    return `<button class="grp-btn ${myG === g ? 'on' : ''}" data-g="${g}" style="--gc:${GCOL[g]}"><b>${gName(g)}</b><span>${ms.length ? ms.map(L).join(' · ') : '아직 아무도 없어요'}</span></button>`; }).join('');
 }
 $('#grpGrid').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b || !db) return; myG = +b.dataset.g; R(`members/${K(me)}`).set({g:myG, at:TS()}); setChip(); stuKey = null; route(); });
-function setChip(){ const c = $('#meChip'); c.hidden = me == null; c.textContent = me == null ? '' : `${me}번${myG ? ' · ' + gName(myG) : ''}`; c.style.setProperty('--gc', myG ? GCOL[myG] : 'var(--gold)'); $('#groupBtn').hidden = me == null || !myG; $('#logoutBtn').hidden = me == null; }
+function setChip(){ const c = $('#meChip'); c.hidden = me == null; c.textContent = me == null ? '' : `${L(me)}${myG ? ' · ' + gName(myG) : ''}`; c.style.setProperty('--gc', myG ? GCOL[myG] : 'var(--gold)'); $('#groupBtn').hidden = me == null || !myG; $('#logoutBtn').hidden = me == null; }
 let connOff = null;
 function login(n){
   me = n; store.set('ig_num', String(n));
@@ -427,7 +430,7 @@ function renderStu(){
   if (G) { if (stuKey !== key) { b.innerHTML = gameStuShell(G); stuKey = key; } paintStu(G); tick(); return; }
   if (ph === 'wrap') { if (stuKey !== key) { b.innerHTML = wrapStuHTML(); stuKey = key; } const sb = $('#stuBoard'); if (sb) sb.innerHTML = boardHTML(); return; }
   if (stuKey === key) return; stuKey = key;
-  if (ph === 'wait') b.innerHTML = `<div class="card look"><div class="ic">🕵️</div><h2>곧 시작해요</h2><p>${me}번 · ${gName(myG)}으로 들어왔어요. 화면을 켜 두고 기다려요.</p></div>`;
+  if (ph === 'wait') b.innerHTML = `<div class="card look"><div class="ic">🕵️</div><h2>곧 시작해요</h2><p>${L(me)} · ${gName(myG)}으로 들어왔어요. 화면을 켜 두고 기다려요.</p></div>`;
   else if (ph === 'goal') b.innerHTML = goalHTML();
   else if (ph === 'how') b.innerHTML = `<div class="act-head"><span class="act-no">게임 방법</span><span class="act-title">추론 게임 도전하기</span></div>` + howHTML(C.step);
 }
@@ -480,7 +483,7 @@ function paintStu(G){
   if (st === 'guess') {
     const d = (GU[sid] || {})[GK(myG)] || {}, ta = $('#gT');
     if (ta && document.activeElement !== ta && ta.value !== (d.t || '')) ta.value = d.t || '';
-    $('#gStat').innerHTML = d.done ? '<span class="done-tag">✅ 완성했어요 (고치면 다시 눌러요)</span>' : d.by ? `✏️ ${d.by}번이 마지막으로 썼어요` : '';
+    $('#gStat').innerHTML = d.done ? '<span class="done-tag">✅ 완성했어요 (고치면 다시 눌러요)</span>' : d.by ? `✏️ ${L(d.by)}이 마지막으로 썼어요` : '';
     $('#gDone').textContent = d.done ? '✅ 완성! (다시 저장)' : '✅ 우리 모둠 추론 완성!';
   }
 }
@@ -568,7 +571,7 @@ function renderAdmin(){
   const ph = C.phase || 'wait', G = gameOf(ph);
   $('#phaseBar').innerHTML = PHASES.map(([k, ic, t]) => `<button class="ph-btn ${ph === k ? 'on' : ''}" data-ph="${k}"><span class="ic">${ic}</span>${t}</button>`).join('');
   $('#memRow').innerHTML = [1, 2, 3, 4].map(g => { const ns = groupMembers(g);
-    return `<div class="mem" style="--gc:${GCOL[g]}"><b>${gName(g)}</b> <span class="tiny">${ns.length}명</span><div class="ns">${ns.map(k => `<span class="${PRES[k] ? 'on' : ''}">${numOf(k)}번</span>`).join('') || '<span>—</span>'}</div></div>`; }).join('');
+    return `<div class="mem" style="--gc:${GCOL[g]}"><b>${gName(g)}</b> <span class="tiny">${ns.length}명</span><div class="ns">${ns.map(k => `<span class="${PRES[k] ? 'on' : ''}">${L(numOf(k))}</span>`).join('') || '<span>—</span>'}</div></div>`; }).join('');
   const body = $('#adminBody');
   const key = ph + '|' + (G ? stageOf() + '|' + hintsOf(ph) : ph === 'how' ? (C.step || 0) : '');
   if (G) { if (adminView !== key) { const keep = $('#aqIn') ? $('#aqIn').value : ''; body.innerHTML = gameAdminShell(G); if ($('#aqIn')) $('#aqIn').value = keep; adminView = key; } paintAdmin(G); tick(); return; }
@@ -628,7 +631,7 @@ function wrapAdminHTML(){
     <div class="card"><div class="card-title">🤔 가장 어려웠던 이야기 <span class="tiny">(응답 ${n}명)</span></div>${GAMES.map(G => `<div class="trow"><span>${G.no} &lt;${esc(G.title)}&gt;</span><div class="bar"><i style="width:${(hard[G.sid] || 0) / hmax * 100}%"></i></div><b>${hard[G.sid] || 0}</b></div>`).join('')}</div>
     <div class="card"><div class="card-title">✏️ 추론 게임을 하며 느낀 점</div>
     ${FEELS.map((t, i) => `<div class="trow"><span>${esc(t)}</span><div class="bar"><i style="width:${cnt[i] / max * 100}%"></i></div><b>${cnt[i]}</b></div>`).join('')}
-    ${texts.length ? `<div class="card-title mt">더 하고 싶은 말</div>${texts.sort((a, b) => a[0] - b[0]).map(([k, t]) => `<p style="line-height:1.7"><b>${k}번</b> ${esc(t)}</p>`).join('')}` : ''}</div>`;
+    ${texts.length ? `<div class="card-title mt">더 하고 싶은 말</div>${texts.sort((a, b) => a[0] - b[0]).map(([k, t]) => `<p style="line-height:1.7"><b>${L(k)}</b> ${esc(t)}</p>`).join('')}` : ''}</div>`;
 }
 function addTeacherQ(){
   const i = $('#aqIn'), G = gameOf(C.phase); if (!i || !G) return; const t = i.value.trim(); if (!t) return;
@@ -677,7 +680,7 @@ function refresh(){ if (adminOn) renderAdmin(); else if (me != null && myG && cu
   let pendingLogin = parseInt(store.get('ig_num') || '', 10);
   R('members').on('value', s => {
     MEMBERS = s.val() || {};
-    if (pendingLogin >= 1 && pendingLogin <= N) { const n = pendingLogin; pendingLogin = 0; login(n); return; }
+    if (okNum(pendingLogin)) { const n = pendingLogin; pendingLogin = 0; login(n); return; }
     if (me != null) { const v = MEMBERS[K(me)], g = v && v.g ? v.g : null; if (g !== myG && curScreen !== 'group') { myG = g; setChip(); stuKey = null; route(); } }
     if (curScreen === 'group') renderGroupGrid();
     if (adminOn) renderAdmin();
@@ -687,7 +690,7 @@ function refresh(){ if (adminOn) renderAdmin(); else if (me != null && myG && cu
   R('judge').on('value', s => { JD = s.val() || {}; refresh(); });
   R('refl').on('value', s => { RF = s.val() || {}; if (adminOn && C.phase === 'wrap') { adminView = null; renderAdmin(); } });
   R('control').on('value', s => { const prev = C.phase; C = s.val() || {}; if (prev !== C.phase) { adminView = null; stuKey = null; } if (adminOn) renderAdmin(); else route(); });
-  if (!(pendingLogin >= 1 && pendingLogin <= N)) route();
+  if (!okNum(pendingLogin)) route();
 })();
 </script>
 </body>
