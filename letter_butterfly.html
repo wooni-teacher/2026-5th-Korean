@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>인물에게 편지 쓰기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap">
+<style>
+:root{
+  --navy:#1F3350;--gold:#B5933A;--teal:#2D7A6B;--red:#D8483A;--ok:#2E8B57;--plum:#7B3F7A;
+  --bg:#F8F5EF;--card:#FFFFFF;--border:#DDD8CE;--fg:#2C2C2C;--muted:#7A7060;
+  --ink:#1F3350;--soft:#F3EEE4;--hover:#FFFBF0;--okbg:#E6F4EC;--nobg:#FDECEA;--plumbg:#F5E8F3;
+  color-scheme:light;
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#1A1B1E;--card:#242428;--border:#3A3A40;--fg:#E8E4DC;--muted:#A39E94;--ink:#EBD9AE;--soft:#2D2D33;--hover:#2F2B22;--okbg:#1E3328;--nobg:#3A2522;--plumbg:#33262F;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#1A1B1E;--card:#242428;--border:#3A3A40;--fg:#E8E4DC;--muted:#A39E94;--ink:#EBD9AE;--soft:#2D2D33;--hover:#2F2B22;--okbg:#1E3328;--nobg:#3A2522;--plumbg:#33262F;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--fg);font-family:'Gowun Dodum',sans-serif;min-height:100vh}
+body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+button{font-family:inherit;cursor:pointer;color:inherit}
+input,textarea{font-family:inherit;color:var(--fg)}
+[hidden]{display:none!important}
+.hdr{background:linear-gradient(135deg,#140F1F 0%,#1F3350 100%);color:#fff;padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));
+  display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:60;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.logo{font-family:'Black Han Sans','Gowun Batang',sans-serif;font-size:1.3rem;color:#FFE08A}
+.hdr .sub{font-size:.76rem;opacity:.82;margin-top:1px}
+.hdr-right{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.chip-me{border-radius:20px;padding:5px 14px;font-family:'Gowun Batang',serif;font-weight:700;font-size:.92rem;color:#fff;background:var(--gc,var(--gold))}
+.hbtn{background:transparent;border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:8px;padding:6px 12px;font-size:.8rem}
+.net-warn{background:#FDECEA;color:#8B1E14;text-align:center;padding:10px 16px;font-size:.9rem}
+.screen{display:none}.screen.active{display:block}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 16px 70px}
+.wrap.narrow{max-width:800px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin-bottom:16px}
+.card-title{font-family:'Gowun Batang',serif;font-weight:700;font-size:1.05rem;color:var(--ink);border-left:4px solid var(--plum);padding-left:10px;margin-bottom:12px}
+.tiny{font-size:.82rem;color:var(--muted);line-height:1.6}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mt{margin-top:12px}.mb{margin-bottom:12px}.center{text-align:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:12px;padding:11px 20px;font-family:'Gowun Batang',serif;font-weight:700;font-size:.95rem;line-height:1.3;transition:.15s}
+.btn-navy{background:var(--navy);color:#fff}.btn-teal{background:var(--teal);color:#fff}.btn-gold{background:var(--gold);color:#fff}.btn-red{background:var(--red);color:#fff}.btn-plum{background:var(--plum);color:#fff}
+.btn-ghost{background:transparent;border:1.5px solid var(--border);color:var(--fg)}
+.btn-lg{padding:14px 26px;font-size:1.05rem}.btn-sm{padding:6px 12px;font-size:.82rem;border-radius:9px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.next-row{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;flex-wrap:wrap;align-items:center}
+.look{text-align:center;padding:46px 20px}
+.look .ic{font-size:4rem}
+.look h2{font-family:'Black Han Sans','Gowun Batang',sans-serif;font-weight:400;font-size:clamp(1.8rem,5vw,2.4rem);color:var(--ink);margin:14px 0 8px}
+.look p{color:var(--muted);line-height:1.7}
+.goal-big{font-size:clamp(1.3rem,3.4vw,1.9rem);font-weight:700;text-align:center;line-height:1.6;padding:12px}
+.goal-big em{font-style:normal;color:#1E6FB8}
+.bubble{background:var(--plumbg);border-radius:22px;padding:16px 20px;font-size:clamp(1.05rem,2.5vw,1.25rem);line-height:1.8;text-align:center}
+.bubble b{color:#C2407E}
+.steps{display:flex;gap:6px;justify-content:center;margin-bottom:12px;flex-wrap:wrap}
+.steps span{border-radius:999px;padding:4px 12px;font-size:.82rem;background:var(--soft);color:var(--muted)}
+.steps span.on{background:var(--plum);color:#fff}
+
+/* 게임 */
+.act-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.act-no{border-radius:12px;padding:6px 14px;font-family:'Black Han Sans',sans-serif;color:#fff;background:var(--plum)}
+.act-title{font-family:'Black Han Sans','Gowun Batang',sans-serif;font-weight:400;font-size:clamp(1.3rem,3vw,1.7rem);color:var(--ink)}
+.stage-pills{display:flex;gap:6px;flex-wrap:wrap}
+.stage-pills span{border-radius:999px;padding:4px 12px;font-size:.82rem;background:var(--soft);color:var(--muted)}
+.stage-pills span.on{background:var(--navy);color:#fff}
+.timer{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 14px;background:var(--navy);color:#fff;font-family:'Black Han Sans',sans-serif;font-size:1.3rem;font-variant-numeric:tabular-nums}
+.timer small{font-family:'Gowun Dodum',sans-serif;font-size:.75rem;opacity:.8}
+.timer.warn{background:#E8742A}.timer.over{background:var(--red)}
+
+.hero{background:radial-gradient(circle at 82% 18%,#E8A93A 0%,#8A5A2B 50%,#3A2614 100%);color:#fff;border-radius:20px;padding:24px 22px;margin-bottom:18px;position:relative;overflow:hidden}
+.hero::after{content:'🦋';position:absolute;right:18px;top:10px;font-size:4.6rem}
+.hero .tag{display:inline-block;background:#FFE08A;color:#3A2A00;font-family:'Black Han Sans',sans-serif;padding:4px 12px;border-radius:8px;transform:rotate(-2deg)}
+.hero h1{font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:clamp(1.6rem,4.4vw,2.4rem);color:#FFE08A;margin:12px 0 6px;line-height:1.25;max-width:78%}
+.hero .goal{margin-top:12px;background:rgba(255,255,255,.12);border:1px dashed rgba(255,255,255,.45);border-radius:12px;padding:10px 14px;font-size:.93rem;line-height:1.6}
+.num-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media(max-width:560px){.num-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.num-btn{border-radius:18px;border:2.5px solid var(--border);background:var(--card);color:var(--ink);padding:16px 0 12px;font-family:'Black Han Sans','Gowun Batang',sans-serif;font-size:2.1rem;position:relative;line-height:1}
+.num-btn small{display:block;font-family:'Gowun Dodum',sans-serif;font-size:.72rem;color:var(--muted);margin-top:6px}
+.num-btn.tester{grid-column:1/-1;font-size:1.15rem;padding:12px 0;border-style:dashed;color:var(--muted)}
+.num-btn .dot{position:absolute;top:9px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--ok)}
+.ta,.inp{border:1.5px solid var(--border);border-radius:10px;padding:10px 12px;font-size:1.05rem;background:var(--card);width:100%;min-width:0;line-height:1.7;resize:vertical}
+.ta:focus,.inp:focus{outline:2px solid var(--plum);border-color:var(--plum)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{border:1.5px solid rgba(0,0,0,.14);background:rgba(255,255,255,.75);border-radius:999px;padding:6px 11px;font-size:.88rem;color:#4A3A20;text-align:left}
+.ppl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:700px){.ppl{grid-template-columns:minmax(0,1fr)}}
+.who{border:3px solid var(--pc);background:var(--card);border-radius:18px;padding:16px 12px;text-align:center;line-height:1.55;color:var(--fg)}
+.who .ic{font-size:3rem;display:block}
+.who b{display:block;font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:1.5rem;color:var(--pc);margin:4px 0}
+.who span{font-size:.9rem;color:var(--muted)}
+.who.on{background:var(--pc);color:#fff}.who.on b,.who.on span{color:#fff}
+.pc-bau{--pc:#2E7D32}.pc-father{--pc:#8A5A2B}.pc-kh{--pc:#1E6FB8}
+/* 편지지 */
+.paper{background:#FFFDF6;color:#3B2F2A;border-radius:14px;padding:22px 20px;box-shadow:0 6px 18px rgba(0,0,0,.1);border-top:10px solid var(--pc);
+  background-image:repeating-linear-gradient(#FFFDF6 0 34px,#EADFCB 34px 35px)}
+.paper.view{background-image:none}
+.paper .to{font-family:'Gowun Batang',serif;font-weight:700;font-size:1.35rem;color:var(--pc)}
+.paper .lbl{display:block;font-size:.82rem;font-weight:700;color:#8A7A5A;margin:12px 0 4px}
+.paper .ta{background:rgba(255,255,255,.85);color:#222;font-family:'Gowun Batang',serif}
+.paper .sig{text-align:right;font-family:'Gowun Batang',serif;font-weight:700;margin-top:10px}
+.lt{font-family:'Gowun Batang',serif;font-size:clamp(1.05rem,2.6vw,1.35rem);line-height:2.1;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.lt .to{display:block;margin-bottom:6px}
+.lt .end{display:block;text-align:right;margin-top:6px}
+.post{background:#FFF3A0;color:#3B2F2A;border-radius:4px 4px 22px 4px;box-shadow:0 6px 0 rgba(0,0,0,.12);padding:18px 16px;transform:rotate(-1deg);position:relative}
+.post h4{font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:1.15rem;margin-bottom:6px;color:var(--pc)}
+.post .ta{background:rgba(255,255,255,.8);color:#222}
+.post .t{font-family:'Gowun Batang',serif;font-weight:700;font-size:clamp(1.05rem,2.6vw,1.35rem);line-height:1.8;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.post .by{position:absolute;top:10px;right:14px;font-size:.8rem;opacity:.7}
+.two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px;align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.form-tip{background:var(--soft);border-radius:14px;padding:12px 14px;line-height:1.7;font-size:.95rem}
+.form-tip b{color:var(--plum)}
+.rules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:760px){.rules{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rule{border-radius:16px;padding:14px 10px;text-align:center;background:var(--soft);line-height:1.55;font-size:.97rem}
+.rule .ic{font-size:2rem;display:block}
+.rule b{display:block;font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:1.05rem;color:var(--plum);margin:4px 0}
+.mk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.mk-c{border:2px solid var(--border);border-radius:12px;padding:8px;text-align:center;font-size:.9rem;background:var(--card);color:var(--fg)}
+.mk-c b{display:block;font-size:1.05rem}
+.mk-c.full{border-color:var(--ok);background:var(--okbg)}
+.mk-c.on{box-shadow:0 0 0 3px var(--gold)}
+button.mk-c{cursor:pointer}
+.phase-bar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+@media(max-width:700px){.phase-bar{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ph-btn{border:2.5px solid var(--border);background:var(--card);border-radius:12px;padding:8px 4px;font-family:'Gowun Batang',serif;font-weight:700;font-size:.82rem;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.25}
+.ph-btn .ic{font-size:1.2rem}
+.ph-btn.on{border-color:var(--gold);background:var(--hover);box-shadow:0 0 0 3px rgba(181,147,58,.28)}
+.ns{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.ns span{font-size:.78rem;border-radius:999px;padding:2px 8px;background:var(--soft)}
+.ns span.on{background:#D9F0E2;color:#1D5E39}
+.cnt{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.cnt span{background:var(--soft);border-radius:12px;padding:8px 14px;font-weight:700}
+body.present .hide-present{display:none!important}
+.modal{position:fixed;inset:0;background:rgba(15,20,30,.58);display:flex;align-items:center;justify-content:center;z-index:200;padding:16px}
+.mbox{background:var(--card);color:var(--fg);border-radius:18px;padding:22px;width:min(520px,100%);max-height:92vh;overflow:auto}
+.mbox h3{font-family:'Gowun Batang',serif;color:var(--ink);margin-bottom:12px}
+.mbox .msg{white-space:pre-line;line-height:1.7}
+.err{color:var(--red);font-size:.86rem;margin-top:6px}
+.toast{position:fixed;bottom:max(24px,env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:11px 20px;border-radius:20px;font-size:.9rem;opacity:0;transition:.3s;pointer-events:none;z-index:999;max-width:calc(100% - 32px);text-align:center}
+.toast.show{opacity:1}
+.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+.shuf{font-size:4rem;display:inline-block;animation:shuf 1s ease-in-out infinite}
+@keyframes shuf{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+@media(max-width:560px){.hdr .sub{display:none}.logo{font-size:1.1rem}}
+</style>
+</head>
+<body>
+<header class="hdr">
+  <div><div class="logo">💌 인물에게 편지 쓰기</div><div class="sub">5-2 국어 6단원 작품을 감상해요 · 4~6차시 · 「나비를 잡는 아버지」</div></div>
+  <div class="hdr-right">
+    <span id="meChip" class="chip-me" hidden></span>
+    <button id="logoutBtn" class="hbtn" hidden>번호 바꾸기</button>
+    <button id="adminBtn" class="hbtn">관리자</button>
+  </div>
+</header>
+<div id="netWarn" class="net-warn" hidden>⚠️ 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</div>
+
+<section id="scr-login" class="screen"><div class="wrap narrow">
+  <div class="hero"><span class="tag">활동 3 · 섞어 섞어! 답장 쓰기</span>
+    <h1>인물에게 편지 쓰기</h1>
+    <div class="goal">🦋 「나비를 잡는 아버지」의 바우, 바우 아버지, 경환이 가운데 한 명에게 편지를 써요. 편지를 섞어 친구에게 나눠 주면, 친구가 그 인물이 되어 포스트잇 답장을 써 줘요!</div></div>
+  <div class="card"><div class="card-title">🙋 내 번호를 눌러 들어와요</div><div class="num-grid" id="numGrid"></div></div>
+</div></section>
+<section id="scr-stu" class="screen"><div class="wrap" id="stuBody"></div></section>
+
+<section id="scr-admin" class="screen"><div class="wrap">
+  <div class="row mb hide-present" style="justify-content:space-between"><h2 style="font-family:'Gowun Batang',serif;color:var(--ink)">🔐 선생님 진행 화면</h2>
+    <div class="row"><button class="btn btn-plum btn-sm" id="presentBtn">📺 전자칠판 크게 보기</button><button class="btn btn-ghost btn-sm" id="adminExit">학생 화면으로</button></div></div>
+  <button class="btn btn-ghost btn-sm" id="presentOff" style="position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:70" hidden>⚙️ 진행 메뉴 보기</button>
+  <div class="card hide-present"><div class="phase-bar" id="phaseBar"></div></div>
+  <div class="card hide-present"><div class="card-title">👥 접속한 학생</div><div class="ns" id="memRow"></div></div>
+  <div id="adminBody"></div>
+  <div class="card hide-present"><div class="card-title">⚙️ 초기화</div>
+    <div class="row"><button class="btn btn-ghost btn-sm" data-reset="mix">🔀 섞기·답장 지우기 (편지는 남겨요)</button><button class="btn btn-red btn-sm" data-reset="all">🗑 전체 초기화</button></div>
+    <p class="tiny mt">🧪 테스터의 편지도 섞기에 들어가요. 수업 전에 시험해 봤다면 꼭 전체 초기화를 해 주세요.</p></div>
+</div></section>
+
+<div class="modal" id="modal" hidden><div class="mbox" id="mbox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-database-compat.min.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyB7jCVyieaTKyvarkAvaDLNinxUWppTCdI",
+  authDomain: "banwel-51.firebaseapp.com",
+  databaseURL: "https://banwel-51-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "banwel-51",
+  storageBucket: "banwel-51.appspot.com",
+  messagingSenderId: "489949688381",
+  appId: "1:489949688381:web:680ce2806ba0f2e810b054"
+};
+const ROOT = 'classroom/letter_butterfly', ADMIN_PW = '126758', N = 15, TESTER = 99;
+const PP = {
+  bau: {ic:'🧒', n:'바우', ga:'바우가', to:'바우에게', d:'이야기의 주인공. 경환이와 다투고, 나비를 잡아 사과하라는 말에 마음이 복잡해요.', hon:false,
+    greet:['안녕, 바우야? 나는 네 이야기를 읽은 5학년 친구야.', '바우야, 안녕?'],
+    body:['네가 경환이와 다툴 때 나는 ', '나비를 잡으러 다니는 아버지를 보았을 때 네 마음은 ', '나라면 그 상황에서 ', '나는 네가 ~해서 마음이 아팠어.', '궁금한 게 있어. 왜 '],
+    close:['그럼 힘내! 잘 지내.', '다음에 또 편지할게.'],
+    reply:['편지 고마워. 그때 나는 ', '네 말을 듣고 ', '앞으로 나는 ']},
+  father: {ic:'👨‍🌾', n:'바우 아버지', ga:'바우 아버지가', to:'바우 아버지께', d:'마름집 땅을 부쳐 농사를 짓는 바우의 아버지. 집안과 아들을 위해 나비를 잡으러 다녀요.', hon:true,
+    greet:['안녕하세요? 저는 이야기를 읽은 5학년 학생이에요.', '바우 아버지, 안녕하세요?'],
+    body:['아버지께서 나비를 잡으러 다니시는 모습을 보고 ', '바우를 위해 ~하신 모습이 ', '제가 아버지라면 ', '궁금한 점이 있어요. 왜 '],
+    close:['늘 건강하세요.', '그럼 안녕히 계세요.'],
+    reply:['편지 잘 받았단다. 그때 나는 ', '네 마음이 고맙구나. ', '우리 바우는 ']},
+  kh: {ic:'🎒', n:'경환', ga:'경환이가', to:'경환이에게', d:'마름집 아들. 서울에서 학교에 다니고, 방학 숙제로 나비를 잡다가 바우와 다투어요.', hon:false,
+    greet:['안녕, 경환아? 나는 네 이야기를 읽은 5학년 친구야.', '경환아, 안녕?'],
+    body:['네가 나비를 잡다가 ', '바우의 마음을 생각해 보면 ', '나는 네가 ~했으면 좋겠어.', '친구에게 먼저 사과해 보는 건 어떨까? ', '궁금한 게 있어. 왜 '],
+    close:['그럼 잘 지내.', '다음에 또 편지할게.'],
+    reply:['편지 고마워. 사실 나는 ', '네 편지를 읽고 ', '바우에게 ']}
+};
+const PKEYS = ['bau', 'father', 'kh'];
+const RULES = [
+  {t:'인물 고르기', h:`<div class="goal-big">이야기 속 등장인물 가운데<br><em>한 명을 골라 편지를 써 보세요.</em></div><div class="ppl">${PKEYS.map(k => `<div class="who pc-${k}"><span class="ic">${PP[k].ic}</span><b>${PP[k].n}</b><span>${PP[k].d}</span></div>`).join('')}</div>`},
+  {t:'편지 형식', h:`<div class="bubble mb">편지의 짜임에 맞게 써요. 아래 <b>말 버튼</b>을 누르면 쓰기 쉬워요.</div><div class="rules"><div class="rule"><span class="ic">📮</span><b>받을 사람</b>바우에게 · 바우 아버지께 · 경환이에게</div><div class="rule"><span class="ic">👋</span><b>첫인사</b>안부를 묻고 나를 소개해요.</div><div class="rule"><span class="ic">💬</span><b>전하고 싶은 말</b>인물의 행동에 대한 내 생각·마음, 칭찬, 위로, 궁금한 점</div><div class="rule"><span class="ic">✍️</span><b>끝인사 · 쓴 날짜 · 쓴 사람</b>마무리 인사를 하고 이름을 써요.</div></div>`},
+  {t:'섞어 섞어!', h:`<div class="goal-big"><em>‘섞어 섞어! 답장 쓰기’</em>로<br>편지를 읽고 답장을 써 봅시다.</div><div class="rules"><div class="rule"><span class="ic">📤</span><b>1. 제출</b>다 쓴 편지를 <b>제출</b>해요.</div><div class="rule"><span class="ic">🔀</span><b>2. 섞기</b>선생님이 편지를 <b>무작위로 섞어</b> 나눠 줘요. 내 편지는 나에게 오지 않아요!</div><div class="rule"><span class="ic">🎭</span><b>3. 인물 되기</b>친구 편지를 읽고 <b>그 인물이 되어</b> 답장을 써요.</div><div class="rule"><span class="ic">🟨</span><b>4. 포스트잇 답장</b>편지 뒷면에 붙이는 포스트잇처럼 <b>간단하게!</b></div></div>`},
+  {t:'답장 받기', h:`<div class="bubble">답장을 다 쓰면 편지가 주인에게 돌아가요.<br>내 편지에 붙은 <b>인물의 답장</b>을 읽어 보고, 가장 마음에 드는 편지와 답장을 함께 나눠요!</div>`}
+];
+const PHASES = [['wait','⏸','대기'],['rule','📜','활동 안내'],['write','✍️','편지 쓰기'],['reply','🔀','섞어서 답장'],['back','📬','답장 받기'],['share','📺','함께 읽기']];
+
+/* ═════ Firebase · 공통 ═════ */
+let db = null;
+try { firebase.initializeApp(firebaseConfig); db = firebase.database(); } catch (e) { console.warn(e); }
+const R = p => db.ref(ROOT + (p ? '/' + p : ''));
+const TS = () => firebase.database.ServerValue.TIMESTAMP;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const K = n => 'n' + String(n).padStart(2, '0');
+const numOf = k => parseInt(String(k).slice(1), 10);
+const L = n => n === TESTER ? '🧪테스터' : n + '번';
+const LK = k => L(numOf(k));
+const okNum = n => (n >= 1 && n <= N) || n === TESTER;
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let toastT; function toast(m, ms = 2400){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+let modalClose = null;
+function openModal(h, onClose){ $('#mbox').innerHTML = h; $('#modal').hidden = false; modalClose = onClose || null; }
+function closeModal(){ $('#modal').hidden = true; const f = modalClose; modalClose = null; if (f) f(); }
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+function ask(msg, {ok = '확인', danger = false} = {}){
+  return new Promise(res => {
+    openModal(`<h3>확인해 주세요</h3><div class="msg">${esc(msg)}</div><div class="next-row"><button class="btn btn-ghost" id="aNo">취소</button><button class="btn ${danger ? 'btn-red' : 'btn-navy'}" id="aYes">${esc(ok)}</button></div>`, () => res(false));
+    $('#aNo').onclick = closeModal; $('#aYes').onclick = () => { modalClose = null; closeModal(); res(true); };
+  });
+}
+
+/* ═════ 상태 ═════ */
+let C = {}, PRES = {}, LT = {}, AS = {}, RP = {}, DR = {}, curScreen = null, me = null, adminOn = false;
+function show(id){ $$('.screen').forEach(s => s.classList.toggle('active', s.id === 'scr-' + id)); if (curScreen !== id) window.scrollTo(0, 0); curScreen = id; }
+const sent = k => { const l = LT[k]; return l && l.sent && l.to && l.body ? l : null; };
+const writers = () => Object.keys(LT).filter(k => /^n\d\d$/.test(k) && sent(k)).sort((a, b) => numOf(a) - numOf(b));
+const readerOf = w => Object.keys(AS).find(r => AS[r] === w) || null;
+function players(){ const set = new Set([...Object.keys(LT), ...Object.keys(PRES)]); return [...set].filter(k => /^n\d\d$/.test(k)).sort((a, b) => numOf(a) - numOf(b)); }
+function today(){ const d = new Date(); return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`; }
+function letterHTML(k, opt = {}){
+  const l = LT[k] || {}, p = PP[l.to] || PP.bau;
+  return `<div class="paper view pc-${l.to}"><div class="lt"><span class="to" style="color:${'var(--pc)'};font-weight:700">${esc(p.to)}</span>${esc(l.greet || '')}${l.greet ? '\n\n' : ''}${esc(l.body || '')}${l.close ? '\n\n' + esc(l.close) : ''}<span class="end">${esc(l.date || '')}<br>${opt.anon ? '친구' : esc(LK(k))} ${p.hon ? '올림' : '씀'}</span></div></div>`;
+}
+function replyHTML(w, opt = {}){
+  const r = RP[w], l = LT[w] || {}, p = PP[l.to] || PP.bau;
+  if (!r || !r.t) return opt.empty ? `<div class="post pc-${l.to}" style="opacity:.6"><h4>🟨 ${p.n}의 답장</h4><div class="t">아직 답장을 쓰고 있어요…</div></div>` : '';
+  return `<div class="post pc-${l.to} pop"><span class="by">${opt.anon ? '' : esc(LK(r.by)) + '이(가) '}${p.ga} 되어 씀</span><h4>🟨 ${p.ic} ${p.n}의 답장</h4><div class="t">${esc(r.t)}</div></div>`;
+}
+
+/* ═════ 섞기 ═════ */
+function derange(arr){ if (arr.length < 2) return null; for (let t = 0; t < 200; t++) { const b = arr.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } if (b.every((x, i) => x !== arr[i])) return b; } return null; }
+async function shuffleAll(){
+  const ws = writers(); if (ws.length < 2) { toast('편지가 2통 이상 있어야 섞을 수 있어요.'); return; }
+  const d = derange(ws), as = {}; ws.forEach((r, i) => as[r] = d[i]);
+  await R().update({assign: as, replies: null}); toast(`🔀 편지 ${ws.length}통을 섞어 나눠 줬어요!`);
+}
+async function shuffleNew(){ // 섞은 뒤에 늦게 낸 편지를 나눠 줘요
+  const ws = writers(), readers = ws.filter(k => !AS[k]), pool = ws.filter(w => !readerOf(w));
+  if (!readers.length) { toast('새로 나눠 줄 편지가 없어요.'); return; }
+  const as = Object.assign({}, AS);
+  let d = derange(readers.slice()); const sameSet = readers.length === pool.length && readers.every(x => pool.includes(x));
+  if (sameSet && d) readers.forEach((r, i) => as[r] = d[i]);
+  else if (sameSet && readers.length === 1) { // 한 명뿐이면 아직 답장 안 쓴 친구와 바꿔요
+    const x = readers[0], y = Object.keys(AS).find(r => !RP[AS[r]]?.t && AS[r] !== x);
+    if (!y) { toast('바꿀 친구가 없어요. 선생님이 직접 답장해 주세요.'); return; }
+    as[x] = AS[y]; as[y] = x;
+  } else { const pl = pool.slice(); readers.forEach(r => { const i = pl.findIndex(w => w !== r); if (i >= 0) { as[r] = pl[i]; pl.splice(i, 1); } }); }
+  await R('assign').set(as); toast('🔀 늦게 낸 편지도 나눠 줬어요!');
+}
+
+/* ═════ 학생 ═════ */
+function renderNumGrid(){ $('#numGrid').innerHTML = Array.from({length:N}, (_, i) => { const n = i + 1; return `<button class="num-btn" data-num="${n}">${PRES[K(n)] ? '<span class="dot"></span>' : ''}${n}<small>번</small></button>`; }).join('') + `<button class="num-btn tester" data-num="${TESTER}">🧪 테스터로 들어가기 <small>선생님 시험용 · 학생 번호를 쓰지 않아요</small></button>`; }
+$('#numGrid').addEventListener('click', async e => { const b = e.target.closest('[data-num]'); if (!b) return; const n = +b.dataset.num; if (await ask(n === TESTER ? '테스터 계정으로 들어갈까요?\n(선생님이 학생 화면을 미리 시험해 볼 때 써요)' : `${n}번이 맞나요?`, {ok: n === TESTER ? '테스터로 들어가기' : `네, ${n}번이에요`})) login(n); });
+function setChip(){ const c = $('#meChip'); c.hidden = me == null; c.textContent = me == null ? '' : L(me); c.style.setProperty('--gc', 'var(--plum)'); $('#logoutBtn').hidden = me == null; }
+let connOff = null;
+function login(n){
+  me = n; store.set('lb_num', String(n));
+  if (db) { if (connOff) connOff();
+    const cr = db.ref('.info/connected'); const cb = s => { if (s.val() && me != null) { const p = R(`presence/${K(me)}`); p.onDisconnect().remove(); p.set(true); } };
+    cr.on('value', cb); connOff = () => cr.off('value', cb); }
+  setChip(); stuKey = null; route();
+}
+$('#logoutBtn').onclick = async () => {
+  if (!(await ask('번호 선택 화면으로 돌아갈까요?'))) return;
+  if (db && me != null) R(`presence/${K(me)}`).remove();
+  if (connOff) connOff(); connOff = null; me = null; store.del('lb_num'); setChip(); stuKey = null; route();
+};
+let stuKey = null, pick = null;
+function route(){ if (adminOn) return; if (me == null) { renderNumGrid(); show('login'); return; } show('stu'); renderStu(); }
+function ruleHTML(step){ const s = Math.max(0, Math.min(RULES.length - 1, step || 0)); return `<div class="steps">${RULES.map((x, i) => `<span class="${i === s ? 'on' : ''}">${i + 1}. ${x.t}</span>`).join('')}</div><div class="card pop">${RULES[s].h}</div>`; }
+function head(t){ return `<div class="act-head"><span class="act-no">활동 3</span><span class="act-title">${t}</span></div>`; }
+function renderStu(){
+  const ph = C.phase || 'wait', b = $('#stuBody'), mk = K(me);
+  if (ph === 'write') { const l = LT[mk] || {}, key = 'write|' + (sent(mk) ? 'sent' : (pick || l.to || '-')); if (stuKey !== key) { b.innerHTML = writeHTML(); stuKey = key; } return; }
+  if (ph === 'reply') { const w = AS[mk], key = 'reply|' + (w || '-') + '|' + (RP[w]?.t ? 'done' : '') + '|' + (sent(mk) ? 1 : 0); if (stuKey !== key) { b.innerHTML = replyPhaseHTML(); stuKey = key; } return; }
+  if (ph === 'back') { const key = 'back|' + JSON.stringify([RP[mk], LT[mk]?.sent]); if (stuKey !== key) { b.innerHTML = backHTML(); stuKey = key; } return; }
+  if (ph === 'share') { const key = 'share|' + (C.spot || '') + JSON.stringify(RP[C.spot] || {}); if (stuKey !== key) { b.innerHTML = shareStuHTML(); stuKey = key; } return; }
+  const key = ph + '|' + (C.step || 0); if (stuKey === key) return; stuKey = key;
+  if (ph === 'rule') b.innerHTML = head('인물에게 편지 쓰기') + ruleHTML(C.step);
+  else b.innerHTML = `<div class="card look"><div class="ic">🦋</div><h2>곧 시작해요</h2><p>${L(me)}으로 들어왔어요.<br>「나비를 잡는 아버지」를 떠올리며 기다려요.</p></div>`;
+}
+function writeHTML(){
+  const mk = K(me), l = LT[mk] || {};
+  if (sent(mk)) return head('✍️ 편지 쓰기') + `<div class="card center"><div class="goal-big">📤 편지를 제출했어요!</div><p class="tiny mb">선생님이 편지를 섞을 때까지 기다려요. 고치고 싶으면 다시 열어 고칠 수 있어요.</p>${letterHTML(mk)}<div class="row mt" style="justify-content:center"><button class="btn btn-ghost" data-unsend="1">✏️ 다시 고치기</button></div></div>`;
+  const to = pick || l.to;
+  let h = head('✍️ 편지 쓰기') + `<div class="card"><div class="card-title">1️⃣ 누구에게 편지를 쓸까요?</div><div class="ppl">${PKEYS.map(k => `<button class="who pc-${k} ${to === k ? 'on' : ''}" data-to="${k}"><span class="ic">${PP[k].ic}</span><b>${PP[k].n}</b><span>${PP[k].d}</span></button>`).join('')}</div></div>`;
+  if (!to) return h;
+  const p = PP[to], v = f => esc(l.to === to || !l.to ? (DR[f] ?? l[f] ?? '') : (DR[f] ?? ''));
+  const chips = (f, arr) => `<div class="chips">${arr.map(s => `<button class="chip" data-ins="${f}">${esc(s)}</button>`).join('')}</div>`;
+  return h + `<div class="two"><div class="paper pc-${to}">
+      <div class="to">📮 ${p.to}</div>
+      <span class="lbl">👋 첫인사</span>${chips('greet', p.greet)}<textarea class="ta" id="f_greet" rows="2" maxlength="120">${v('greet')}</textarea>
+      <span class="lbl">💬 전하고 싶은 말 (인물의 행동에 대한 내 생각과 마음)</span>${chips('body', p.body)}<textarea class="ta" id="f_body" rows="7" maxlength="700" placeholder="${p.n}의 어떤 행동이 기억에 남나요? 그때 내 생각과 마음은 어땠나요?">${v('body')}</textarea>
+      <span class="lbl">🙏 끝인사</span>${chips('close', p.close)}<textarea class="ta" id="f_close" rows="2" maxlength="120">${v('close')}</textarea>
+      <div class="sig">${today()}<br>${L(me)} ${p.hon ? '올림' : '씀'}</div></div>
+    <div><div class="form-tip">✏️ <b>이렇게 써 보세요</b><br>· 이야기 속 <b>인물의 행동이나 말</b>을 떠올려요.<br>· 그 행동에 대한 <b>내 생각이나 마음</b>을 써요.<br>· 칭찬하기, 위로하기, 충고하기, <b>궁금한 점 묻기</b>도 좋아요.<br>${p.hon ? '· 어른께 쓰는 편지라 <b>높임말</b>을 써요.' : '· 친구에게 말하듯 다정하게 써요.'}</div>
+      <div class="next-row"><button class="btn btn-ghost" data-draft="1">💾 임시 저장</button><button class="btn btn-plum btn-lg" data-send="1">📤 편지 제출하기</button></div></div></div>`;
+}
+function replyPhaseHTML(){
+  const mk = K(me), w = AS[mk];
+  if (!w) return head('🔀 섞어 섞어! 답장 쓰기') + `<div class="card look"><div class="ic"><span class="shuf">💌</span></div><h2>${sent(mk) ? '편지를 섞고 있어요' : '편지를 아직 내지 않았어요'}</h2><p>${sent(mk) ? '선생님이 편지를 섞어 나눠 줄 때까지 기다려요.' : '선생님께 말씀드리고 편지를 먼저 마무리해요.'}</p></div>`;
+  const l = LT[w] || {}, p = PP[l.to] || PP.bau, r = RP[w];
+  let h = head('🔀 섞어 섞어! 답장 쓰기') + `<div class="card center"><div class="goal-big" style="font-size:clamp(1.1rem,3vw,1.5rem)">📨 친구가 <em>${p.n}</em>에게 쓴 편지가 도착했어요!<br>잘 읽고 <em>${p.ic} ${p.ga}</em> 되어 답장을 써요.</div></div><div class="two"><div>${letterHTML(w)}</div><div>`;
+  if (r?.t) return h + replyHTML(w) + `<div class="card mt center"><p style="font-weight:700">✅ 답장을 붙였어요!</p><p class="tiny">선생님이 ‘답장 받기’를 열면 친구에게 전해져요.</p><div class="row mt" style="justify-content:center"><button class="btn btn-ghost btn-sm" data-reedit="1">✏️ 답장 고치기</button></div></div></div></div>`;
+  return h + `<div class="post pc-${l.to}"><h4>🟨 ${p.ic} ${p.ga} 되어 쓰는 답장</h4><p class="tiny" style="color:#5A4A20">${p.n}${p.n.endsWith("환") ? "이" : ""}라면 이 편지를 읽고 뭐라고 할까요? 간단하게 써요.</p><div class="chips">${p.reply.map(s => `<button class="chip" data-ins="reply">${esc(s)}</button>`).join('')}</div><textarea class="ta" id="f_reply" rows="5" maxlength="200" placeholder="${p.n}의 말투로 답장을 써요">${esc(r?.draft || DR.reply || '')}</textarea><div class="row mt" style="justify-content:flex-end"><button class="btn btn-gold" data-rsend="1">🟨 답장 붙이기</button></div></div></div></div>`;
+}
+function backHTML(){
+  const mk = K(me);
+  if (!sent(mk)) return head('📬 답장 받기') + `<div class="card look"><div class="ic">📭</div><h2>내가 쓴 편지가 없어요</h2><p>친구들이 받은 답장을 함께 읽어 봐요.</p></div>`;
+  const r = RP[mk], l = LT[mk], p = PP[l.to];
+  return head('📬 답장 받기') + `<div class="card center"><div class="goal-big">${r?.t ? `📬 ${p.ic} <em>${p.n}</em>에게서 답장이 왔어요!` : '📮 답장을 기다리고 있어요'}</div></div><div class="two"><div>${letterHTML(mk)}</div><div>${replyHTML(mk, {empty: true})}<div class="card mt"><div class="bubble">답장을 읽고 어떤 생각이 들었나요?<br>인물의 마음을 <b>더 잘 이해</b>하게 되었나요?</div></div></div></div>`;
+}
+function shareStuHTML(){
+  if (!C.spot || !sent(C.spot)) return head('📺 함께 읽기') + `<div class="card look"><div class="ic">📺</div><h2>함께 읽어요</h2><p>선생님이 고른 편지와 답장을 전자칠판에서 함께 읽어요.</p></div>`;
+  return head('📺 함께 읽기') + `<div class="two"><div>${letterHTML(C.spot, {anon: !C.showName})}</div><div>${replyHTML(C.spot, {anon: !C.showName, empty: true})}</div></div>`;
+}
+function readFields(){ const o = {}; ['greet', 'body', 'close'].forEach(f => { const el = $('#f_' + f); if (el) o[f] = el.value; }); return o; }
+let draftT = null;
+$('#stuBody').addEventListener('input', e => { const id = e.target.id || ''; if (id.startsWith('f_')) DR[id.slice(2)] = e.target.value; });
+$('#stuBody').addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t || me == null || !db) return; const d = t.dataset, mk = K(me);
+  if (d.to) { if (pick && pick !== d.to && (DR.body || '').trim() && !(await ask(`${PP[d.to].n}에게 쓰기로 바꿀까요?\n지금 쓴 내용은 남아 있어요. 높임말·반말을 다시 확인해 주세요.`, {ok: '바꾸기'}))) return; Object.assign(DR, readFields()); pick = d.to; stuKey = null; renderStu(); return; }
+  if (d.ins) { const ta = $('#f_' + d.ins); if (!ta) return; const s = t.textContent; const pos = ta.selectionStart ?? ta.value.length; const before = ta.value.slice(0, pos), after = ta.value.slice(pos); const sep = before && !/\s$/.test(before) ? ' ' : ''; ta.value = before + sep + s + after; DR[d.ins] = ta.value; ta.focus(); const tl = ta.value.indexOf('~'); if (tl >= 0) ta.setSelectionRange(tl, tl + 1); else ta.setSelectionRange((before + sep + s).length, (before + sep + s).length); return; }
+  if (d.draft) { const f = readFields(); R(`letters/${mk}`).update({...f, to: pick || LT[mk]?.to, sent: false, at: TS()}); toast('💾 임시 저장했어요'); return; }
+  if (d.send) { const f = readFields(), to = pick || LT[mk]?.to;
+    if ((f.body || '').trim().length < 20) { toast('전하고 싶은 말을 조금 더 써 볼까요? (20자 이상)'); return; }
+    if ((f.body + f.greet + f.close).includes('~')) { toast('‘~’ 부분을 내 생각으로 바꿔 주세요.'); return; }
+    if (!(await ask(`${PP[to].to} 쓴 편지를 제출할까요?`, {ok: '📤 제출하기'}))) return;
+    await R(`letters/${mk}`).set({to, greet: (f.greet || '').trim(), body: f.body.trim(), close: (f.close || '').trim(), date: today(), sent: true, at: TS()}); toast('📤 편지를 제출했어요!'); return; }
+  if (d.unsend) { const l = LT[mk] || {}; DR.greet = l.greet; DR.body = l.body; DR.close = l.close; pick = l.to; if (AS && Object.values(AS).includes(mk)) { toast('이미 섞여서 친구에게 갔어요. 고칠 수 없어요.'); return; } R(`letters/${mk}/sent`).set(false); return; }
+  if (d.rsend) { const w = AS[mk], v = ($('#f_reply')?.value || '').trim(); if (v.length < 10) { toast('답장을 조금 더 써 볼까요? (10자 이상)'); return; } if (v.includes('~')) { toast('‘~’ 부분을 바꿔 주세요.'); return; } await R(`replies/${w}`).set({by: mk, t: v.slice(0, 200), at: TS()}); DR.reply = ''; toast('🟨 답장을 붙였어요!'); return; }
+  if (d.reedit) { const w = AS[mk]; DR.reply = RP[w]?.t || ''; R(`replies/${w}`).remove(); return; }
+});
+
+/* ═════ 관리자 ═════ */
+let adminView = null;
+$('#adminBtn').onclick = () => {
+  if (adminOn) return;
+  openModal(`<h3>🔐 관리자 로그인</h3><input type="password" class="inp" id="pwIn" inputmode="numeric" style="text-align:center" placeholder="비밀번호"><div class="err" id="pwErr"></div><div class="next-row"><button class="btn btn-ghost" id="pwNo">취소</button><button class="btn btn-navy" id="pwOk">들어가기</button></div>`);
+  const go = () => { if ($('#pwIn').value === ADMIN_PW) { closeModal(); adminOn = true; adminView = null; show('admin'); renderAdmin(); } else $('#pwErr').textContent = '비밀번호가 틀렸어요.'; };
+  $('#pwOk').onclick = go; $('#pwNo').onclick = closeModal; $('#pwIn').onkeydown = e => { if (e.key === 'Enter') go(); }; setTimeout(() => $('#pwIn').focus(), 50);
+};
+$('#adminExit').onclick = () => { adminOn = false; setPresent(false); stuKey = null; route(); };
+function setPresent(on){ document.body.classList.toggle('present', on); $('#presentOff').hidden = !on; }
+$('#presentBtn').onclick = () => setPresent(true);
+$('#presentOff').onclick = () => setPresent(false);
+async function setPhase(p){
+  if (!db) return; const upd = {phase: p}; if (p === 'rule' && C.phase !== 'rule') upd.step = 0;
+  if (p === 'reply' && !Object.keys(AS).length && writers().length >= 2) { await R('control').update(upd); await shuffleAll(); return; }
+  await R('control').update(upd);
+}
+$('#phaseBar').addEventListener('click', e => { const b = e.target.closest('[data-ph]'); if (b) setPhase(b.dataset.ph); });
+function nextBtnHTML(){ const ph = C.phase || 'wait', idx = PHASES.findIndex(x => x[0] === ph); return idx < PHASES.length - 1 ? `<button class="btn btn-navy btn-lg" data-ph="${PHASES[idx + 1][0]}">다음 : ${PHASES[idx + 1][2]} →</button>` : ''; }
+function cntHTML(){ const ws = writers(), ppl = PKEYS.map(k => `${PP[k].ic} ${PP[k].n} ${ws.filter(w => LT[w].to === k).length}통`); return `<div class="cnt"><span>📤 제출 ${ws.length}통</span>${ppl.map(x => `<span>${x}</span>`).join('')}</div>`; }
+function renderAdmin(){
+  if (!adminOn) return;
+  const ph = C.phase || 'wait';
+  $('#phaseBar').innerHTML = PHASES.map(([k, ic, t]) => `<button class="ph-btn ${ph === k ? 'on' : ''}" data-ph="${k}"><span class="ic">${ic}</span>${t}</button>`).join('');
+  $('#memRow').innerHTML = players().map(k => `<span class="${PRES[k] ? 'on' : ''}">${LK(k)}</span>`).join('') || '<span>아직 없어요</span>';
+  const body = $('#adminBody');
+  if (ph === 'write') { body.innerHTML = head('✍️ 인물에게 편지 쓰기') + `<div class="card">${RULES[0].h}</div><div class="card"><div class="card-title">📋 편지 쓰는 상황</div>${cntHTML()}<div class="mk-grid">${players().map(k => { const l = LT[k] || {}; return `<button class="mk-c ${sent(k) ? 'full' : ''}" data-view="${k}"><b>${LK(k)}</b>${l.to ? PP[l.to].ic + ' ' + PP[l.to].n : '고르는 중'}<br><span class="tiny">${sent(k) ? '📤 제출' : l.body ? '✏️ 쓰는 중' : '…'}</span></button>`; }).join('') || '<p class="tiny">아직 아무도 없어요.</p>'}</div><p class="tiny mt">칸을 누르면 편지를 볼 수 있어요.</p><div class="next-row">${nextBtnHTML()}</div></div>`; adminView = 'write'; return; }
+  if (ph === 'reply') { const ws = writers(), done = ws.filter(w => RP[w]?.t).length;
+    body.innerHTML = head('🔀 섞어 섞어! 답장 쓰기') + `<div class="card">${RULES[2].h}<div class="ctl mt hide-present row"><button class="btn btn-plum btn-sm" data-shuf="all">🔀 ${Object.keys(AS).length ? '처음부터 다시 섞기' : '편지 섞어 나눠 주기'}</button><button class="btn btn-ghost btn-sm" data-shuf="new">➕ 늦게 낸 편지 나눠 주기</button></div></div>
+      <div class="card"><div class="card-title">🟨 답장 상황 <span class="tiny">${done} / ${ws.length}</span></div><div class="mk-grid">${ws.map(w => { const r = readerOf(w); return `<button class="mk-c ${RP[w]?.t ? 'full' : ''}" data-view="${w}"><b>${LK(w)}의 편지</b>${PP[LT[w].to].ic} ${PP[LT[w].to].n}<br><span class="tiny">→ ${r ? LK(r) : '아직 안 나눔'} ${RP[w]?.t ? '✅' : '✏️'}</span></button>`; }).join('') || '<p class="tiny">제출한 편지가 없어요.</p>'}</div><div class="next-row">${nextBtnHTML()}</div></div>`; adminView = 'reply'; return; }
+  if (ph === 'back') { const ws = writers(); body.innerHTML = head('📬 답장 받기') + `<div class="card">${RULES[3].h}</div><div class="card"><div class="card-title">📬 받은 답장</div><div class="mk-grid">${ws.map(w => `<button class="mk-c ${RP[w]?.t ? 'full' : ''}" data-view="${w}"><b>${LK(w)}</b>${PP[LT[w].to].ic} ${PP[LT[w].to].n}<br><span class="tiny">${RP[w]?.t ? '답장 ✅' : '답장 없음'}</span></button>`).join('')}</div><div class="next-row">${nextBtnHTML()}</div></div>`; adminView = 'back'; return; }
+  if (ph === 'share') { const ws = writers();
+    body.innerHTML = head('📺 함께 읽기') + `<div class="card hide-present"><div class="card-title">편지를 골라 크게 보여 줘요 <span class="tiny">학생 화면에도 같이 보여요</span></div><div class="row mb"><button class="btn btn-ghost btn-sm" data-name="1">${C.showName ? '🙈 쓴 사람 가리기' : '👀 쓴 사람 보이기'}</button>${PKEYS.map(k => `<span class="tiny">${PP[k].ic} ${ws.filter(w => LT[w].to === k).length}</span>`).join(' ')}</div><div class="mk-grid">${ws.map(w => `<button class="mk-c ${C.spot === w ? 'on' : ''} ${RP[w]?.t ? 'full' : ''}" data-spot="${w}"><b>${LK(w)}</b>${PP[LT[w].to].ic} ${PP[LT[w].to].n}</button>`).join('')}</div></div>` +
+      (C.spot && sent(C.spot) ? `<div class="two"><div>${letterHTML(C.spot, {anon: !C.showName})}</div><div>${replyHTML(C.spot, {anon: !C.showName, empty: true})}</div></div>` : `<div class="card look"><div class="ic">📺</div><h2>편지를 골라 주세요</h2></div>`); adminView = 'share'; return; }
+  const key = ph + '|' + (C.step || 0); if (adminView === key) return; adminView = key;
+  if (ph === 'rule') { const s = C.step || 0; body.innerHTML = ruleHTML(s) + `<div class="row" style="justify-content:center"><button class="btn btn-ghost" data-step="-1" ${s === 0 ? 'disabled' : ''}>← 이전</button><span class="tiny">${s + 1} / ${RULES.length}</span><button class="btn btn-plum" data-step="1" ${s >= RULES.length - 1 ? 'disabled' : ''}>다음 →</button></div><div class="next-row">${nextBtnHTML()}</div>`; }
+  else body.innerHTML = `<div class="card center"><p style="line-height:1.8">학생들이 번호를 고르고 들어오면 위에 표시돼요.<br>준비되면 <b>📜 활동 안내</b>부터 차례로 진행하세요.</p><div class="next-row" style="justify-content:center">${nextBtnHTML()}</div></div>`;
+}
+$('#scr-admin').addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t || !db) return; const d = t.dataset;
+  if (d.ph && t.closest('#adminBody')) { setPhase(d.ph); return; }
+  if (d.step) { R('control/step').set(Math.max(0, Math.min(RULES.length - 1, (C.step || 0) + +d.step))); return; }
+  if (d.shuf === 'all') { if (Object.keys(RP).length && !(await ask('다시 섞으면 지금까지 쓴 답장이 모두 지워져요. 다시 섞을까요?', {ok: '다시 섞기', danger: true}))) return; shuffleAll(); return; }
+  if (d.shuf === 'new') { shuffleNew(); return; }
+  if (d.spot) { R('control/spot').set(d.spot); return; }
+  if (d.name) { R('control/showName').set(!C.showName); return; }
+  if (d.view) { openModal(`<h3>${LK(d.view)}의 편지</h3>${LT[d.view]?.to ? letterHTML(d.view) : '<p class="tiny">아직 인물을 고르지 않았어요.</p>'}<div class="mt">${replyHTML(d.view)}</div><div class="next-row"><button class="btn btn-navy" id="vClose">닫기</button></div>`); $('#vClose').onclick = closeModal; return; }
+  if (d.reset) { const msg = {mix: '섞기와 답장을 지울까요? (편지는 남아요)', all: '모든 편지·답장과 진행 단계를 지울까요?'}[d.reset];
+    if (!(await ask(msg, {ok: '지우기', danger: true}))) return;
+    if (d.reset === 'mix') await Promise.all(['assign', 'replies', 'control/spot'].map(p => R(p).remove()));
+    else await Promise.all(['letters', 'assign', 'replies', 'control'].map(p => R(p).remove()));
+    toast('🧹 지웠어요'); }
+});
+
+/* ═════ 시작 ═════ */
+function refresh(){ if (adminOn) { if ($('#modal').hidden) renderAdmin(); } else if (me != null && curScreen === 'stu') renderStu(); }
+(function boot(){
+  renderNumGrid();
+  if (!db) { $('#netWarn').hidden = false; return; }
+  let connT = setTimeout(() => $('#netWarn').hidden = false, 8000);
+  db.ref('.info/connected').on('value', s => { clearTimeout(connT); if (s.val()) $('#netWarn').hidden = true; else connT = setTimeout(() => $('#netWarn').hidden = false, 8000); });
+  R('presence').on('value', s => { PRES = s.val() || {}; if (curScreen === 'login') renderNumGrid(); refresh(); });
+  R('letters').on('value', s => { LT = s.val() || {}; refresh(); });
+  R('assign').on('value', s => { AS = s.val() || {}; refresh(); });
+  R('replies').on('value', s => { RP = s.val() || {}; refresh(); });
+  R('control').on('value', s => { const prev = C.phase; C = s.val() || {}; if (prev !== C.phase) { adminView = null; stuKey = null; } if (adminOn) renderAdmin(); else route(); });
+  const pending = parseInt(store.get('lb_num') || '', 10);
+  if (okNum(pending)) login(pending); else route();
+})();
+</script>
+</body>
+</html>
