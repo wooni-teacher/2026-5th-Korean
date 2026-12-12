@@ -56,6 +56,11 @@ input,textarea{font-family:inherit;color:var(--fg)}
 .num-btn{border-radius:18px;border:2.5px solid var(--border);background:var(--card);color:var(--ink);padding:16px 0 12px;font-family:'Black Han Sans','Gowun Batang',sans-serif;font-size:2.1rem;position:relative;line-height:1}
 .num-btn small{display:block;font-family:'Gowun Dodum',sans-serif;font-size:.72rem;color:var(--muted);margin-top:6px}
 .num-btn.tester{grid-column:1/-1;font-size:1.15rem;padding:12px 0;border-style:dashed;color:var(--muted)}
+.num-btn.free{border-color:var(--gold);background:var(--hover);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 35%,transparent);animation:freePulse 1.6s ease-in-out infinite}
+.num-btn.free small{color:var(--ink);font-weight:700}
+@keyframes freePulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--gold) 15%,transparent)}}
+.wait-note{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:700;margin-bottom:10px}
+.wait-note .chip{background:var(--hover);border:2px solid var(--gold);border-radius:999px;padding:3px 12px}
 .num-btn .dot{position:absolute;top:9px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--ok)}
 .grp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .grp-btn{border-radius:18px;border:3px solid var(--gc);background:var(--card);padding:22px 12px;text-align:center}
@@ -477,6 +482,7 @@ const liveOf = k => matches().filter(m => (m.a === k || m.b === k) && LIVE.inclu
 function activeOf(k){ return liveOf(k).find(m => m.st !== 'req') || liveOf(k).find(m => m.st === 'req' && m.a === k) || null; } // 지금 하는 게임 (또는 내가 보낸 요청)
 const incomingOf = k => matches().filter(m => m.b === k && m.st === 'req').sort((x, y) => (x.at || 0) - (y.at || 0));
 const busy = k => liveOf(k).some(m => m.st !== 'req');
+const isFree = k => !!PRES[k] && !busy(k); // 들어와 있고 게임 중이 아닌 친구 = 기다리는 중
 const bought = (w, owner) => matches().filter(m => m.st === 'done' && m.w === w && m.lose === owner && m.lv).map(m => m.lv); // 품절
 const earned = k => matches().filter(m => m.st === 'done' && m.w === k && m.res === true);
 const score = k => earned(k).reduce((s, m) => s + (m.lv || 0), 0);
@@ -508,7 +514,7 @@ function ruleHTML(step){ const s = Math.max(0, Math.min(RULES.length - 1, step |
 function renderStu(){
   const ph = C.phase || 'wait', b = $('#stuBody');
   if (ph === 'make') { if (stuKey !== 'make') { b.innerHTML = makeHTML(); stuKey = 'make'; fillMake(); } paintMake(); tick(); return; }
-  if (ph === 'market') { const m = activeOf(K(me)), key = 'mk|' + (m ? m.id + '|' + m.st + '|' + (m.round || 0) : 'lobby') + '|' + marketOpen(); if (stuKey !== key) { b.innerHTML = m ? matchHTML(m) : lobbyHTML(); stuKey = key; } paintMarket(); tick(); return; }
+  if (ph === 'market') { const m = activeOf(K(me)), key = 'mk|' + (m ? m.id + '|' + m.st + '|' + (m.round || 0) : 'lobby') + '|' + marketOpen(); if (stuKey !== key) { b.innerHTML = m ? matchHTML(m) : lobbyHTML(); stuKey = key; if (!m) { lobbySince = Date.now(); polishShown = false; } } paintMarket(); tick(); return; }
   if (ph === 'final') { b.innerHTML = finalHTML(false); stuKey = 'final'; return; }
   const key = ph + '|' + (C.step || 0); if (stuKey === key) return; stuKey = key;
   if (ph === 'rule') b.innerHTML = `<div class="act-head"><span class="act-no">9~11차시</span><span class="act-title">이야기 글 읽고 이해하기</span></div>` + ruleHTML(C.step);
@@ -537,24 +543,49 @@ function lobbyHTML(){
   let h = `<div class="act-head"><span class="act-no">장터</span><span class="act-title">🤝 친구를 만나 가위바위보!</span><span style="margin-left:auto" class="timer" id="sTimer"><small>남은 시간</small><span>–</span></span></div>`;
   if (!open) return h + `<div class="card look"><div class="ic">⏰</div><h2>장터 시간이 끝났어요</h2><p>선생님이 결과를 보여 줄 때까지 기다려요.</p></div>` + scoreCard();
   if (!myQs(mk).length) h += `<div class="sos" style="animation:none">📌 아직 내 포스트잇이 없어요! 선생님께 말씀드려요.</div>`;
-  h += `<div id="inBox"></div><div class="card"><div class="card-title">🚶 만난 친구의 번호를 눌러요</div><p class="tiny mb">친구 화면에 <b>수락</b>이 뜨면 가위바위보를 시작해요. 회색은 지금 다른 친구와 게임 중이에요.</p><div class="num-grid" id="friendGrid"></div></div>`;
-  return h + `<div id="scoreBox"></div>`;
+  h += `<div id="inBox"></div><div class="card"><div class="card-title">🚶 만난 친구의 번호를 눌러요</div><div class="wait-note" id="waitNote"></div><p class="tiny mb">친구 화면에 <b>수락</b>이 뜨면 가위바위보를 시작해요. <b>🙋 노란 번호</b>는 지금 상대를 기다리는 친구예요. 회색은 다른 친구와 게임 중이에요.</p><div class="num-grid" id="friendGrid"></div></div>`;
+  return h + `<div id="polishBox"></div><div id="scoreBox"></div>`;
 }
 function friendGridHTML(){
   const mk = K(me), ks = players().filter(k => k !== mk);
   return ks.map(k => { const b = busy(k), sold = bought(mk, k).length, left = myQs(k).filter(v => !bought(mk, k).includes(v)).length;
-    return `<button class="num-btn" data-meet="${k}" ${b || !left ? 'disabled' : ''} style="${b || !left ? 'opacity:.4' : ''}">${PRES[k] ? '<span class="dot"></span>' : ''}${numOf(k) === TESTER ? '🧪' : numOf(k)}<small>${b ? '게임 중' : !myQs(k).length ? '문제 없음' : !left ? '다 풀었어요' : sold ? `남은 문제 ${left}` : '번'}</small></button>`; }).join('') || '<p class="tiny">아직 들어온 친구가 없어요.</p>';
+    const fr = !b && left && isFree(k);
+    return `<button class="num-btn${fr ? ' free' : ''}" data-meet="${k}" ${b || !left ? 'disabled' : ''} style="${b || !left ? 'opacity:.4' : ''}">${PRES[k] ? '<span class="dot"></span>' : ''}${numOf(k) === TESTER ? '🧪' : numOf(k)}<small>${b ? '게임 중' : !myQs(k).length ? '문제 없음' : !left ? '다 풀었어요' : fr ? '🙋 기다리는 중' : sold ? `남은 문제 ${left}` : '번'}</small></button>`; }).join('') || '<p class="tiny">아직 들어온 친구가 없어요.</p>';
 }
 function incomingHTML(){
   const L2 = incomingOf(K(me)); if (!L2.length) return '';
   return L2.map(m => `<div class="card pop" style="border:3px solid var(--gold);background:var(--hover)"><div class="goal-big" style="padding:4px;font-size:clamp(1.2rem,3vw,1.6rem)">🙋 ${LK(m.a)} 친구가 만나자고 해요!</div><div class="row" style="justify-content:center"><button class="btn btn-ghost" data-no="${m.id}">나중에</button><button class="btn btn-teal btn-lg" data-ok="${m.id}">🤝 수락</button></div></div>`).join('');
 }
 function paintMarket(){
-  const g = $('#friendGrid'); if (g) g.innerHTML = friendGridHTML();
+  const g = $('#friendGrid'); if (g) { const h = friendGridHTML(); if (g.innerHTML !== h) g.innerHTML = h; }
+  const wn = $('#waitNote'); if (wn) { const mk = K(me), n = players().filter(k => k !== mk && isFree(k) && myQs(k).some(v => !bought(mk, k).includes(v))).length;
+    const h = n ? `<span class="chip">🙋 지금 기다리는 친구 ${n}명</span><span class="tiny">노란 번호 친구를 찾아가 보세요!</span>` : `<span class="tiny">지금은 모두 게임 중이에요. 곧 끝나는 친구를 기다리며 내 포스트잇을 다듬어 봐요.</span>`; if (wn.innerHTML !== h) wn.innerHTML = h; }
+  paintPolish();
   const ib = $('#inBox'); if (ib) { const h = incomingHTML(); if (ib.innerHTML !== h) ib.innerHTML = h; const k = incomingOf(K(me)).map(m => m.id).join(); if (k && k !== seenReq) { try { navigator.vibrate?.(200); } catch (e) {} } seenReq = k; }
   const sb = $('#scoreBox'); if (sb) sb.innerHTML = scoreCard();
   const m = activeOf(K(me)); if (m) paintMatch(m);
 }
+/* 장터 · 기다리는 동안 내 포스트잇 다듬기 (혼자 30초가 넘으면 열려요) */
+const POLISH_MS = 30000; let lobbySince = 0, polishShown = false;
+function polishHTML(){
+  const mk = K(me);
+  return `<div class="card pop" style="border:3px dashed var(--plum)"><div class="card-title">✨ 기다리는 동안 내 포스트잇 다듬기</div>
+    <div class="bubble mb">상대를 기다리는 시간이에요. 내 문제를 다시 읽고 <b>더 분명하게</b> 고쳐 볼까요?<br>· 문제가 무엇을 묻는지 한눈에 보이나요? · 정답이 이야기와 맞나요? · 30점 문제는 친구의 생각·경험을 물어보나요?</div>
+    <div class="pm-cards">${LVS.map(v => { const q = qOf(mk, v) || {}; return `<div class="pmc p${v}"><span class="pt">${v}점</span><span class="done" id="dn${v}">${q.q ? '' : '⚠️ 아직 없어요'}</span><h4>${LV[v].s}</h4>
+      <label>❓ 문제</label><textarea class="ta" id="q${v}" maxlength="80" style="min-height:70px" placeholder="${LV[v].ph}">${esc(q.q || '')}</textarea>
+      <label>✅ 내가 생각한 정답</label><textarea class="ta" id="a${v}" maxlength="80" style="min-height:56px">${esc(q.a || '')}</textarea>
+      <div class="row mt" style="justify-content:flex-end"><button class="btn btn-plum btn-sm" data-save="${v}">📌 고쳐 붙이기</button></div></div>`; }).join('')}</div>
+    <div class="row mt" style="justify-content:center"><button class="btn btn-ghost btn-sm" data-polish="close">접어 두기</button></div></div>`;
+}
+function paintPolish(){
+  const box = $('#polishBox'); if (!box) return;
+  if (!lobbySince) lobbySince = Date.now();
+  const left = POLISH_MS - (Date.now() - lobbySince);
+  if (polishShown === 'closed') { if (!box.dataset.k || box.dataset.k !== 'btn') { box.innerHTML = `<div class="row" style="justify-content:center;margin:6px 0"><button class="btn btn-ghost btn-sm" data-polish="open">✨ 내 포스트잇 다듬기 열기</button></div>`; box.dataset.k = 'btn'; } return; }
+  if (left > 0 && !polishShown) { if (box.dataset.k) { box.innerHTML = ''; box.dataset.k = ''; } return; }
+  if (box.dataset.k !== 'form') { box.innerHTML = polishHTML(); box.dataset.k = 'form'; polishShown = true; }
+}
+
 /* 장터 · 게임 */
 const other = m => m.a === K(me) ? m.b : m.a;
 const myRps = m => m.a === K(me) ? m.ra : m.rb;
@@ -593,6 +624,7 @@ $('#stuBody').addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t || me == null || !db) return; const d = t.dataset, mk = K(me);
   if (d.save) { const v = d.save, q = $('#q' + v).value.trim(), a = $('#a' + v).value.trim(); if (q.length < 4) { toast('문제를 조금 더 자세히 써 볼까요?'); return; } if (!a) { toast('내가 생각한 정답도 적어 주세요.'); return; }
     R(`qs/${mk}/p${v}`).set({q: q.slice(0, 80), a: a.slice(0, 80), at: TS()}); toast(`📌 ${v}점 포스트잇을 붙였어요!`); return; }
+  if (d.polish) { polishShown = d.polish === 'open' ? true : 'closed'; const box = $('#polishBox'); if (box) box.dataset.k = ''; paintPolish(); return; }
   if (d.meet) { if (!marketOpen()) return; if (activeOf(mk)) { toast('이미 게임 중이에요.'); return; } if (busy(d.meet)) { toast('그 친구는 지금 다른 게임 중이에요.'); return; }
     if (!(await ask(`${LK(d.meet)} 친구를 만났나요?`, {ok: '🤝 만나자고 하기'}))) return;
     R('matches').push({a: mk, b: d.meet, st: 'req', at: TS()}); return; }
@@ -621,6 +653,7 @@ function timerLeft(){ const t = C.timer || {}; if (t.running) return t.endAt - n
 function fmt(ms){ const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 let wasOpen = null;
 function tick(){ const l = timerLeft(); $$('#sTimer,#aTimer').forEach(t => { const sp = t.querySelector('span'); if (sp) sp.textContent = fmt(l); t.className = 'timer' + (l <= 0 ? ' over' : l <= 60000 ? ' warn' : ''); });
+  if (C.phase === 'market' && curScreen === 'stu' && me != null && !activeOf(K(me)) && marketOpen()) paintPolish();
   if (C.phase === 'market') { const o = marketOpen(); if (wasOpen !== null && o !== wasOpen) refresh(); wasOpen = o; } }
 setInterval(tick, 250);
 
